@@ -8,38 +8,48 @@ on:
       gap:
         description: Seconds to wait between messages
         default: "15"
+      only:
+        description: Send just one test (1-7). Leave empty to send all 7.
+        default: ""
 
 jobs:
   notify:
     runs-on: ubuntu-latest
     env:
       URL: https://ntfy.sh/${{ secrets.NTFY_TOPIC }}
-      GAP: ${{ inputs.gap }}
+      GAP: ${{ inputs.only != '' && '0' || inputs.gap }}
     steps:
       - name: Priority 3 (default)
+        if: inputs.only == '' || inputs.only == '1'
         run: |
           curl -fsS -H "Title: Test 1/7: Priority 3 (default)" -H "Priority: 3" -d "Normal priority: regular sound and vibration." "$URL" && sleep "$GAP"
       - name: Priority 4 (high)
+        if: inputs.only == '' || inputs.only == '2'
         run: |
           curl -fsS -H "Title: Test 2/7: Priority 4 (high)" -H "Priority: 4" -d "High priority: long vibration, pops up on screen." "$URL" && sleep "$GAP"
       - name: Priority 5 (urgent)
+        if: inputs.only == '' || inputs.only == '3'
         run: |
           curl -fsS -H "Title: Test 3/7: Priority 5 (urgent)" -H "Priority: 5" -H "Tags: rotating_light" -d "Urgent: strongest alert, can break through Do Not Disturb if allowed." "$URL" && sleep "$GAP"
       - name: Markdown
+        if: inputs.only == '' || inputs.only == '4'
         run: |
           curl -fsS -H "Title: Test 4/7: Markdown" -H "Markdown: yes" \
             -d $'**Bold**, *italic*, `code`\n\n- list item one\n- list item two\n\n[A link](https://ntfy.sh)' "$URL" && sleep "$GAP"
       - name: Click URL
+        if: inputs.only == '' || inputs.only == '5'
         run: |
           curl -fsS -H "Title: Test 5/7: Tap me" -H "Tags: point_right" \
             -H "Click: https://github.com/${{ github.repository }}/actions" \
             -d "Tapping this notification opens the repo's Actions page." "$URL" && sleep "$GAP"
       - name: Action buttons
+        if: inputs.only == '' || inputs.only == '6'
         run: |
           curl -fsS -H "Title: Test 6/7: Action buttons" -H "Tags: bell" \
             -H "Actions: view, Open ntfy docs, https://docs.ntfy.sh/publish/; view, Open this run, https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             -d "Expand this notification to see two buttons." "$URL" && sleep "$GAP"
       - name: Image attachment
+        if: inputs.only == '' || inputs.only == '7'
         run: |
           curl -fsS -H "Title: Test 7/7: Image" -H "Tags: framed_picture" \
             -H "Attach: https://raw.githubusercontent.com/binwiederhier/ntfy/main/web/public/static/images/ntfy.png" \
