@@ -5,3 +5,9 @@ Learning demo: a GitHub Actions workflow that sends sample push notifications wi
 - Runs only when started by hand (Actions tab > "ntfy demo" > Run workflow). No schedule.
 - The ntfy topic is stored in the repo secret `NTFY_TOPIC`, so it is not visible in the code.
 - Samples: plain message, title + emoji tags, priorities 1-5, Markdown, click URL, action buttons, image attachment, delayed delivery.
+
+## Web push without ntfy
+
+`docs/` is a GitHub Pages site (https://xeinnex.github.io/notification-test/) that subscribes Chrome on the phone to standard Web Push.
+The `web push (no ntfy)` workflow sends to it through Google's push service directly.
+Secrets: `VAPID_PRIVATE_KEY` (signing key) and `PUSH_SUBSCRIPTION` (the "ticket" the page shows). The VAPID public key is in the page and workflow.

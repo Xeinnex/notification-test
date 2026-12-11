@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web push test</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6f5c">
+<style>
+  body{font-family:system-ui,sans-serif;background:#121417;color:#e8eaed;margin:0;padding:24px;max-width:560px}
+  h1{font-size:1.4rem;margin:0 0 4px} p{color:#aab;line-height:1.45}
+  button{display:block;width:100%;padding:14px;margin:12px 0;border:0;border-radius:10px;font-size:1rem;background:#2e8b74;color:#fff}
+  button.secondary{background:#2a2f36}
+  textarea{width:100%;box-sizing:border-box;height:160px;background:#1b1f24;color:#cfd;border:1px solid #333;border-radius:8px;font-size:.75rem;padding:8px}
+  #status{padding:10px;border-radius:8px;background:#1b1f24;font-size:.9rem}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<h1>Web push test</h1>
+<p>Plain browser notifications through Chrome, without ntfy.</p>
+<div id="status">Checking…</div>
+
+<button id="enable">1. Allow notifications on this phone</button>
+<button id="local" class="secondary">Test: show a notification from this page (no server)</button>
+
+<div id="subbox" class="hidden">
+  <p><b>2.</b> Copy this and paste it as the GitHub secret <code>PUSH_SUBSCRIPTION</code>. It's this phone's "ticket" (the address Google uses to reach Chrome here).</p>
+  <textarea id="sub" readonly></textarea>
+  <button id="copy" class="secondary">Copy ticket</button>
+</div>
+
+<script>
+const VAPID_PUBLIC_KEY = "BPnyhptDhjb4p53VzqYdSVI0wd_8AmlzjAVOz5nGq42zpao3ELEaDlB7s-9n6pmLsi-JMRI9dlf-CnwWEpDTu4k";
+const statusEl = document.getElementById('status');
+const say = t => statusEl.textContent = t;
+
+function b64ToBytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+
+async function showSub(sub){
+  document.getElementById('sub').value = JSON.stringify(sub);
+  document.getElementById('subbox').classList.remove('hidden');
+}
+
+async function init(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)){ say('This browser does not support web push. Use Chrome.'); return; }
+  const reg = await navigator.serviceWorker.register('sw.js');
+  const sub = await reg.pushManager.getSubscription();
+  if(sub){ say('Subscribed ✅ This phone can receive pushes.'); showSub(sub); }
+  else say('Permission: ' + Notification.permission + '. Not subscribed yet.');
+}
+
+document.getElementById('enable').onclick = async () => {
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ say('Permission was ' + perm + '. Allow it in Chrome site settings.'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(VAPID_PUBLIC_KEY)});
+    say('Subscribed ✅ Now copy the ticket below.');
+    showSub(sub);
+  }catch(e){ say('Error: ' + e.message); }
+};
+
+document.getElementById('local').onclick = async () => {
+  if(Notification.permission !== 'granted'){ say('Tap step 1 first.'); return; }
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification('Local test', {body:'Shown by the page itself. No server, no Google push involved.', icon:'icon.png'});
+};
+
+document.getElementById('copy').onclick = async () => {
+  const t = document.getElementById('sub'); t.select();
+  try{ await navigator.clipboard.writeText(t.value); say('Copied ✅'); }catch{ document.execCommand('copy'); say('Copied ✅'); }
+};
+
+init();
+</script>
+</body>
+</html>
