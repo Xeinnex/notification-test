@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best value tonight</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6f5c">
+<style>
+  body{font-family:system-ui,sans-serif;background:#121417;color:#e8eaed;margin:0;padding:24px;max-width:560px}
+  h1{font-size:1.4rem;margin:0 0 4px} p{color:#aab;line-height:1.45}
+  button{display:block;width:100%;padding:18px;margin:16px 0;border:0;border-radius:12px;font-size:1.1rem;background:#2e8b74;color:#fff}
+  button:disabled{opacity:.5}
+  .card{background:#1b1f24;border-radius:12px;padding:14px;margin:10px 0}
+  .big{font-size:1.2rem;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:.85rem} td,th{padding:4px 2px;text-align:left;border-bottom:1px solid #2a2f36}
+  #log{font-family:monospace;font-size:.7rem;color:#8a9;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Best value tonight</h1>
+<p>Runs on your phone: reads ESPN's NBA odds (DraftKings) and ESPN's own win projection (BPI), finds the team ESPN rates highest compared to the book, and shows you one notification.</p>
+<button id="go">Find best value and notify me</button>
+<div id="result"></div>
+<details><summary style="color:#8a9">All games / debug</summary><div id="all"></div><div id="log"></div></details>
+
+<script>
+const SB = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
+const PRED = (id) => `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${id}/competitions/${id}/predictor`;
+const logEl = document.getElementById('log');
+const log = (...a) => { logEl.textContent += a.join(' ') + '\n'; };
+
+// American odds -> implied probability (with the bookmaker's cut still in)
+function implied(ml){
+  if(ml == null) return null;
+  if(typeof ml === 'string'){ if(/even/i.test(ml)) ml = 100; else ml = parseFloat(ml.replace('+','')); }
+  if(!isFinite(ml) || ml === 0) return null;
+  return ml < 0 ? -ml / (-ml + 100) : 100 / (ml + 100);
+}
+const fmtML = ml => ml == null ? '?' : (typeof ml === 'number' && ml > 0 ? '+' + ml : String(ml));
+
+// ESPN has used two odds formats; read whichever is present.
+function moneylines(o){
+  let h = o?.homeTeamOdds?.moneyLine, a = o?.awayTeamOdds?.moneyLine;
+  const pick = side => { const m = o?.moneyline?.[side]; return m?.close?.odds ?? m?.current?.odds ?? m?.open?.odds; };
+  if(h == null) h = pick('home');
+  if(a == null) a = pick('away');
+  return {home: h, away: a, provider: o?.provider?.name || 'Book'};
+}
+
+async function bpi(id){
+  try{
+    const r = await fetch(PRED(id)); if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const val = t => { const s = (t?.statistics || []).find(s => s.name === 'gameProjection'); return s ? s.value / 100 : null; };
+    return {home: val(j.homeTeam), away: val(j.awayTeam)};
+  }catch(e){ log('BPI', id, 'failed:', e.message); return {home: null, away: null}; }
+}
+
+async function notify(title, body){
+  if(!('serviceWorker' in navigator)) { alert(title + '\n' + body); return; }
+  if(Notification.permission !== 'granted'){
+    const p = await Notification.requestPermission();
+    if(p !== 'granted'){ log('Notification permission:', p); return; }
+  }
+  const reg = await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  await reg.showNotification(title, {body, icon: 'icon.png', tag: 'best-value', renotify: true, data: {url: location.href}});
+}
+
+document.getElementById('go').onclick = async () => {
+  const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Checking…';
+  const res = document.getElementById('result'); res.innerHTML = ''; logEl.textContent = '';
+  try{
+    const r = await fetch(SB); if(!r.ok) throw new Error('ESPN scoreboard HTTP ' + r.status);
+    const sb = await r.json();
+    const games = (sb.events || []).filter(e => e.status?.type?.state !== 'post');
+    log('Games not finished:', games.length);
+    const rows = [];
+    for(const ev of games){
+      const c = ev.competitions?.[0]; if(!c) continue;
+      const home = c.competitors.find(t => t.homeAway === 'home'), away = c.competitors.find(t => t.homeAway === 'away');
+      const ml = moneylines(c.odds?.[0]);
+      const ih = implied(ml.home), ia = implied(ml.away);
+      if(ih == null || ia == null){ log(ev.shortName, ': no moneyline'); continue; }
+      const nh = ih / (ih + ia), na = ia / (ih + ia);   // remove the bookmaker's cut
+      const p = await bpi(ev.id);
+      const state = ev.status?.type?.state === 'in' ? 'LIVE ' + (ev.status?.type?.shortDetail || '') : new Date(ev.date).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+      for(const [t, opp, book, model, line] of [[away, home, na, p.away, ml.away], [home, away, nh, p.home, ml.home]]){
+        rows.push({team: t.team.abbreviation, teamName: t.team.shortDisplayName || t.team.displayName, opp: opp.team.abbreviation,
+          game: `${away.team.abbreviation} @ ${home.team.abbreviation}`, book, model, line, provider: ml.provider, state,
+          edge: model != null ? model - book : null});
+      }
+    }
+    if(!rows.length) throw new Error('No games with odds right now.');
+    const withEdge = rows.filter(r => r.edge != null);
+    let best, why;
+    if(withEdge.length){ best = withEdge.sort((a, b) => b.edge - a.edge)[0]; why = 'ESPN BPI vs book'; }
+    else { best = rows.sort((a, b) => a.book - b.book)[0]; why = 'no BPI available, showing the biggest underdog'; }
+    const pct = x => x == null ? '–' : (x * 100).toFixed(0) + '%';
+    const title = `Best value: ${best.team} (${best.game})`;
+    const body = best.edge != null
+      ? `${best.teamName} ${fmtML(best.line)} · book ${pct(best.book)} vs ESPN ${pct(best.model)} (+${(best.edge*100).toFixed(1)} pts) · ${best.state}`
+      : `${best.teamName} ${fmtML(best.line)} · book ${pct(best.book)} · ${best.state}`;
+    res.innerHTML = `<div class="card"><div class="big">${title}</div><div>${body}</div><p>Odds from ${best.provider}, ${why}.</p></div>`;
+    document.getElementById('all').innerHTML = '<table><tr><th>Team</th><th>Game</th><th>Line</th><th>Book</th><th>ESPN</th><th>Edge</th></tr>' +
+      rows.sort((a,b)=>(b.edge??-9)-(a.edge??-9)).map(r => `<tr><td>${r.team}</td><td>${r.game}</td><td>${fmtML(r.line)}</td><td>${pct(r.book)}</td><td>${pct(r.model)}</td><td>${r.edge==null?'–':(r.edge*100).toFixed(1)}</td></tr>`).join('') + '</table>';
+    await notify(title, body);
+  }catch(e){
+    res.innerHTML = `<div class="card">Couldn't finish: ${e.message}</div>`;
+    log('Error:', e.message, '(a "Failed to fetch" here usually means ESPN blocked the cross-site read)');
+  }
+  btn.disabled = false; btn.textContent = 'Find best value and notify me';
+};
+</script>
+</body>
+</html>

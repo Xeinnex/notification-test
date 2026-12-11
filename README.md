@@ -11,3 +11,7 @@ Learning demo: a GitHub Actions workflow that sends sample push notifications wi
 `docs/` is a GitHub Pages site (https://xeinnex.github.io/notification-test/) that subscribes Chrome on the phone to standard Web Push.
 The `web push (no ntfy)` workflow sends to it through Google's push service directly.
 Secrets: `VAPID_PRIVATE_KEY` (signing key) and `PUSH_SUBSCRIPTION` (the "ticket" the page shows). The VAPID public key is in the page and workflow.
+
+## Best value tonight (runs on the phone)
+
+`docs/best-bet.html`: a button that, in the phone's browser, reads ESPN's NBA scoreboard (DraftKings moneylines) and ESPN's BPI game projection, removes the bookmaker's cut, picks the team with the biggest ESPN-minus-book edge, and shows one local notification. No GitHub Actions, no ntfy, no server.
