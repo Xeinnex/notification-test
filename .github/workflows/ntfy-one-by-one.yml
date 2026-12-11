@@ -17,11 +17,14 @@ jobs:
       GAP: ${{ inputs.gap }}
     steps:
       - name: Priority 3 (default)
-        run: curl -fsS -H "Title: Test 1/7: Priority 3 (default)" -H "Priority: 3" -d "Normal priority: regular sound and vibration." "$URL" && sleep "$GAP"
+        run: |
+          curl -fsS -H "Title: Test 1/7: Priority 3 (default)" -H "Priority: 3" -d "Normal priority: regular sound and vibration." "$URL" && sleep "$GAP"
       - name: Priority 4 (high)
-        run: curl -fsS -H "Title: Test 2/7: Priority 4 (high)" -H "Priority: 4" -d "High priority: long vibration, pops up on screen." "$URL" && sleep "$GAP"
+        run: |
+          curl -fsS -H "Title: Test 2/7: Priority 4 (high)" -H "Priority: 4" -d "High priority: long vibration, pops up on screen." "$URL" && sleep "$GAP"
       - name: Priority 5 (urgent)
-        run: curl -fsS -H "Title: Test 3/7: Priority 5 (urgent)" -H "Priority: 5" -H "Tags: rotating_light" -d "Urgent: strongest alert, can break through Do Not Disturb if allowed." "$URL" && sleep "$GAP"
+        run: |
+          curl -fsS -H "Title: Test 3/7: Priority 5 (urgent)" -H "Priority: 5" -H "Tags: rotating_light" -d "Urgent: strongest alert, can break through Do Not Disturb if allowed." "$URL" && sleep "$GAP"
       - name: Markdown
         run: |
           curl -fsS -H "Title: Test 4/7: Markdown" -H "Markdown: yes" \
