@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Hoop Edge",
+  "short_name": "Hoop Edge",
+  "description": "One button: finds tonight's best NBA value from ESPN odds and pings you.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120f24",
+  "theme_color": "#120f24",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Find the edge now", "url": "./?go=1", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
