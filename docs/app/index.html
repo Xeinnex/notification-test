@@ -3,314 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hoop Edge</title>
+<title>RAX Calculator</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#120f24">
+<meta name="theme-color" content="#14182a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
 <style>
   :root{
-    --bg:#120f24; --bg2:#1d1838; --card:#221c40; --line:#342c5c;
-    --text:#f2f0ff; --muted:#a59fca; --orange:#ff8a2a; --mint:#2ee6aa; --red:#ff5a6e;
-    --team:#ff8a2a;
+    --bg:#14182a; --panel:#1c2138; --line:#2b3150; --text:#eef1fa; --muted:#8a92b2;
+    --good:#2fbf71; --warn:#f08a24; --accent:#6c8cff; --track:#2b3150;
+    color-scheme:dark;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f6fb; --panel:#ffffff; --line:#e2e6f0; --text:#1a1f33; --muted:#6b7390;
+           --good:#1f9d5b; --warn:#d9700f; --accent:#4062e8; --track:#dfe4f0; color-scheme:light; }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 28px);
-       background:radial-gradient(120% 60% at 50% -10%, #3a1f5c 0%, transparent 60%),
-                  radial-gradient(80% 50% at 50% 110%, #3b1d12 0%, transparent 70%), var(--bg);
-       overflow-x:hidden}
-  header{display:flex;align-items:center;justify-content:space-between}
-  .brand{font-weight:900;font-size:1.5rem;letter-spacing:.06em;
-         background:linear-gradient(90deg,var(--orange),#ffd36e 50%,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .brand small{display:block;font-size:.62rem;letter-spacing:.2em;color:var(--muted);-webkit-text-fill-color:var(--muted);font-weight:600}
-  #install{display:none;border:1px solid var(--mint);color:var(--mint);background:transparent;border-radius:999px;padding:8px 14px;font-weight:700;font-size:.8rem}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px)}
+  .calc{max-width:480px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .num,table{font-variant-numeric:tabular-nums}
 
-  /* ---------- the big ball button ---------- */
-  .court{position:relative;height:300px;display:flex;align-items:center;justify-content:center;margin-top:6px}
-  .ring{position:absolute;width:250px;height:250px;border-radius:50%;
-        background:conic-gradient(from 0deg,var(--orange),var(--mint),#8b5cff,var(--orange));
-        filter:blur(26px);opacity:.45;animation:spin 6s linear infinite}
-  .shadow{position:absolute;bottom:22px;width:120px;height:18px;border-radius:50%;background:#000;opacity:.45;filter:blur(6px)}
-  #ball{position:relative;width:196px;height:196px;border:0;padding:0;border-radius:50%;cursor:pointer;
-        background:radial-gradient(circle at 35% 30%,#ffb066 0%,#ff7a1a 45%,#c94a0c 100%);
-        box-shadow:inset -14px -18px 30px rgba(0,0,0,.35), 0 18px 40px rgba(255,120,30,.35);
-        animation:float 3.2s ease-in-out infinite; transition:transform .15s}
-  #ball:active{transform:scale(.94)}
-  #ball svg{position:absolute;inset:0;width:100%;height:100%}
-  #ball .label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-               font-weight:900;font-size:1.25rem;letter-spacing:.08em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.55)}
-  #ball .label span{font-size:.62rem;letter-spacing:.22em;opacity:.9;margin-top:4px}
-  #ball.busy{animation:dribble .5s cubic-bezier(.5,0,.5,1) infinite alternate}
-  #ball.busy .label{opacity:0}
-  .court.busy .shadow{animation:squash .5s cubic-bezier(.5,0,.5,1) infinite alternate}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes float{50%{transform:translateY(-8px)}}
-  @keyframes dribble{from{transform:translateY(-50px) rotate(0)}to{transform:translateY(40px) rotate(160deg) scale(1.03,.95)}}
-  @keyframes squash{from{transform:scale(.6);opacity:.25}to{transform:scale(1.15);opacity:.6}}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+  .top h1{margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+  .reset{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:3px 9px;font-size:12px}
 
-  #status{text-align:center;color:var(--muted);min-height:1.4em;font-weight:600;margin:-6px 0 14px}
+  /* sliders */
+  .field{margin:4px 0 2px}
+  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}
+  .lab b{color:var(--text);font-size:15px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
+  input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
+  input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
+    background:#fff;border:3px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
 
-  /* ---------- result card ---------- */
-  .pick{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);
-        border-radius:22px;padding:18px;margin-bottom:18px;transform:translateY(20px);opacity:0;transition:all .5s cubic-bezier(.2,1.4,.4,1)}
-  .pick.show{transform:none;opacity:1}
-  .pick::before{content:"";position:absolute;inset:-40% -40% auto auto;width:260px;height:260px;border-radius:50%;
-                background:var(--team);opacity:.18;filter:blur(30px)}
-  .tier{display:inline-block;padding:5px 11px;border-radius:999px;font-weight:800;font-size:.75rem;letter-spacing:.08em;background:rgba(255,255,255,.08)}
-  .team{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
-  .team img{width:64px;height:64px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
-  .team h2{margin:0;font-size:1.5rem;line-height:1.1}
-  .team p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
-  .edge{font-size:3.2rem;font-weight:900;line-height:1;margin:10px 0 2px;color:var(--mint)}
-  .edge small{font-size:1rem;color:var(--muted);font-weight:700}
-  .meter{position:relative;height:12px;border-radius:999px;background:#0e0b1d;margin:16px 0 6px;overflow:visible}
-  .meter .gap{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--mint))}
-  .meter .dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid var(--bg)}
-  .legend{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
-  .legend b{color:var(--text)}
-  .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .chip{background:rgba(255,255,255,.07);border-radius:10px;padding:6px 10px;font-size:.8rem}
+  /* play card values */
+  .deal{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;text-align:center;
+        border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0 6px;margin:2px 0 6px}
+  .deal small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .deal span{font-weight:700;font-size:15px}
+  .deal .t span{font-size:22px;font-weight:800}
+  .g span{color:var(--good)} .x span{color:var(--warn)}
 
-  /* ---------- the board ---------- */
-  h3{font-size:.75rem;letter-spacing:.2em;color:var(--muted);margin:22px 4px 8px}
-  .row{display:grid;grid-template-columns:30px 1fr 92px 46px;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);font-size:.88rem}
-  .row img{width:28px;height:28px}
-  .row .g{color:var(--muted);font-size:.72rem}
-  .bar{position:relative;height:8px;background:#0e0b1d;border-radius:999px}
-  .bar i{position:absolute;top:0;bottom:0;border-radius:999px}
-  .bar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
-  .num{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-  .pos{color:var(--mint)} .neg{color:var(--red)}
-  footer{color:var(--muted);font-size:.72rem;text-align:center;margin-top:26px;line-height:1.5}
-  canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+  /* settings row */
+  .set{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .set label{display:flex;align-items:center;gap:5px}
+  .set input,.set select{font:inherit;font-variant-numeric:tabular-nums;color:var(--text);background:var(--bg);
+    border:1px solid var(--line);border-radius:7px;padding:3px 6px;height:28px}
+  .set input{width:70px;text-align:right}
+  .note{margin-left:auto;font-size:10.5px}
+
+  /* table */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:2px 2px 3px}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:4px 2px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+  td.r{font-weight:700}
+  td.r small{font-weight:500;color:var(--muted);font-size:11px;margin-left:3px}
+  td.c{font-weight:600}
+  td.b{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
-<canvas id="fx"></canvas>
-<header>
-  <div class="brand">HOOP EDGE<small>TAP · SCOUT · PING</small></div>
-  <button id="install">⬇ Install</button>
-</header>
+<main class="calc" id="calc">
+  <div class="top">
+    <h1>RAX CALCULATOR</h1>
+    <button class="reset" id="reset" type="button">↺ Reset</button>
+  </div>
 
-<div class="court" id="court">
-  <div class="ring"></div>
-  <div class="shadow"></div>
-  <button id="ball" aria-label="Find the edge">
-    <svg viewBox="0 0 100 100" fill="none" stroke="#3b1406" stroke-width="2.2">
-      <line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/>
-      <path d="M17 12 Q40 50 17 88"/><path d="M83 12 Q60 50 83 88"/>
-    </svg>
-    <div class="label">FIND EDGE<span>TAP THE BALL</span></div>
-  </button>
-</div>
-<div id="status">Tap the ball to scout tonight's slate.</div>
+  <div class="field">
+    <div class="lab"><span>RAX per Real Score point</span><b class="num" id="ppVal"></b></div>
+    <input type="range" id="pp" min="5" max="50" step="0.5" aria-label="RAX per point">
+  </div>
 
-<div id="pick" class="pick"></div>
-<div id="boardWrap" hidden>
-  <h3>TONIGHT'S BOARD · ESPN vs BOOK</h3>
-  <div id="board"></div>
-</div>
+  <div class="field">
+    <div class="lab"><span>Play card Real Score</span><b class="num" id="rsVal"></b></div>
+    <input type="range" id="rs" min="1" max="10" step="0.1" aria-label="Real Score">
+  </div>
 
-<footer>
-  Odds: DraftKings via ESPN · Projection: ESPN BPI.<br>
-  Edge = ESPN's win chance minus the book's (bookmaker's cut removed).<br>
-  Everything runs on this phone. For fun, not financial advice. 🏀
-</footer>
+  <div class="deal num">
+    <div class="g"><small>Great deal</small><span id="great"></span></div>
+    <div class="t"><small>Target</small><span id="target"></span></div>
+    <div class="x"><small>Expensive</small><span id="exp"></span></div>
+  </div>
+
+  <div class="set">
+    <label>Base card <input type="number" id="base" inputmode="numeric" min="0" step="10"></label>
+    <label>Fee <select id="fee"></select></label>
+    <span class="note" title="Selling fee is an assumption, not a verified marketplace rule">fee assumed</span>
+  </div>
+
+  <table>
+    <thead><tr><th>Rarity</th><th>Points</th><th>Upgrade</th><th>Break-even</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
 
 <script>
-const SB = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
-const PRED = id => `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${id}/competitions/${id}/predictor`;
+/* ---------- configuration (edit here) ---------- */
+const RARITIES = [
+  { name: 'Common',    points: 10,   mult: 2,   color: '#5295eb' },
+  { name: 'Uncommon',  points: 30,   mult: 3,   color: '#38b879' },
+  { name: 'Rare',      points: 80,   mult: 4,   color: '#e99b43' },
+  { name: 'Epic',      points: 180,  mult: 10,  color: '#e35260' },
+  { name: 'Legendary', points: 380,  mult: 25,  color: '#a575ed' },
+  { name: 'Mystic',    points: 1380, mult: 75,  color: '#d9b448' },
+  { name: 'Iconic',    points: 3380, mult: 150, color: '#e76bb9' },
+];
+const FEE_OPTIONS = [0, 2.5, 5, 7.5, 10, 15];   // % (assumed, not verified)
+const DEFAULTS = { pricePerPoint: 17, realScore: 3.3, baseCost: 200, feePct: 5 };
+const GREAT_DEAL = 0.90, EXPENSIVE = 1.10;
+const STORE_KEY = 'raxCalc.v1';
+
+/* ---------- formulas ---------- */
+const targetPrice   = (score, ppp) => score * ppp;
+const upgradeCost   = (points, ppp) => points * ppp;
+const breakEven     = (upgrade, base, feePct) => Math.ceil((upgrade + base) / (1 - feePct / 100));
+
+/* ---------- state ---------- */
 const $ = id => document.getElementById(id);
-const pct = x => x == null ? '–' : Math.round(x * 100) + '%';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const fmt1 = n => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+let s = { ...DEFAULTS };
+try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch {}
 
-/* ---------------- odds math ---------------- */
-function implied(ml){
-  if(ml == null) return null;
-  if(typeof ml === 'string'){ ml = /even/i.test(ml) ? 100 : parseFloat(ml.replace('+','')); }
-  if(!isFinite(ml) || ml === 0) return null;
-  return ml < 0 ? -ml / (-ml + 100) : 100 / (ml + 100);
-}
-const fmtML = ml => { if(ml == null) return '?'; const n = typeof ml === 'string' ? parseFloat(ml.replace('+','')) : ml;
-  return isFinite(n) ? (n > 0 ? '+' + n : String(n)) : String(ml); };
-function moneylines(o){
-  const pick = side => { const m = o?.moneyline?.[side]; return m?.close?.odds ?? m?.current?.odds ?? m?.open?.odds; };
-  return { home: o?.homeTeamOdds?.moneyLine ?? pick('home'), away: o?.awayTeamOdds?.moneyLine ?? pick('away'),
-           provider: o?.provider?.name || 'Book' };
-}
-async function bpi(id){
-  try{
-    const r = await fetch(PRED(id)); if(!r.ok) throw 0;
-    const j = await r.json();
-    const v = t => { const s = (t?.statistics || []).find(s => s.name === 'gameProjection'); return s ? s.value / 100 : null; };
-    return { home: v(j.homeTeam), away: v(j.awayTeam) };
-  }catch{ return { home: null, away: null }; }
-}
-function tier(edge){
-  if(edge == null) return ['🎲 UNDERDOG SPIN', '#ffd36e'];
-  if(edge >= 0.08) return ['🔥 HEATER', '#ff8a2a'];
-  if(edge >= 0.04) return ['✅ SOLID EDGE', '#2ee6aa'];
-  if(edge > 0)     return ['🤏 SLIM EDGE', '#a59fca'];
-  return ['🧊 NO EDGE TONIGHT', '#7fb6ff'];
+$('fee').innerHTML = FEE_OPTIONS.map(f => `<option value="${f}">${f}%</option>`).join('');
+$('rows').innerHTML = RARITIES.map((r, i) =>
+  `<tr><td class="r" style="color:${r.color}">${r.name}<small>${r.mult}x</small></td>
+   <td>${fmt(r.points)}</td><td class="c" id="u${i}"></td><td class="b" id="b${i}"></td></tr>`).join('');
+
+function fill(el){ el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+
+function render(){
+  $('pp').value = s.pricePerPoint; $('rs').value = s.realScore;
+  if (document.activeElement !== $('base')) $('base').value = s.baseCost;
+  $('fee').value = s.feePct;
+  fill($('pp')); fill($('rs'));
+  $('ppVal').textContent = fmt1(s.pricePerPoint) + ' RAX';
+  $('rsVal').textContent = fmt1(s.realScore);
+  const t = targetPrice(s.realScore, s.pricePerPoint);
+  $('great').textContent = fmt(t * GREAT_DEAL);
+  $('target').textContent = fmt(t);
+  $('exp').textContent = fmt(t * EXPENSIVE);
+  RARITIES.forEach((r, i) => {
+    const u = upgradeCost(r.points, s.pricePerPoint);
+    $('u' + i).textContent = fmt(u);
+    $('b' + i).textContent = fmt(breakEven(u, s.baseCost, s.feePct));
+  });
+  localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
-/* ---------------- fetch & rank ---------------- */
-async function scout(){
-  const r = await fetch(SB); if(!r.ok) throw new Error('ESPN answered ' + r.status);
-  const sb = await r.json();
-  const games = (sb.events || []).filter(e => e.status?.type?.state !== 'post');
-  const rows = [];
-  await Promise.all(games.map(async ev => {
-    const c = ev.competitions?.[0]; if(!c) return;
-    const home = c.competitors.find(t => t.homeAway === 'home'), away = c.competitors.find(t => t.homeAway === 'away');
-    const ml = moneylines(c.odds?.[0]);
-    const ih = implied(ml.home), ia = implied(ml.away);
-    if(ih == null || ia == null) return;
-    const p = await bpi(ev.id);
-    const live = ev.status?.type?.state === 'in';
-    const when = live ? 'LIVE · ' + (ev.status?.type?.shortDetail || '') :
-      new Date(ev.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    for(const [t, o, book, model, line] of [[away, home, ia/(ih+ia), p.away, ml.away], [home, away, ih/(ih+ia), p.home, ml.home]]){
-      rows.push({ abbr: t.team.abbreviation, name: t.team.shortDisplayName || t.team.displayName,
-        logo: t.team.logo, color: '#' + (t.team.color || 'ff8a2a'), opp: o.team.abbreviation,
-        game: `${away.team.abbreviation} @ ${home.team.abbreviation}`, book, model, line, when, live,
-        provider: ml.provider, edge: model != null ? model - book : null });
-    }
-  }));
-  if(!rows.length) throw new Error('No NBA games with odds right now. Try closer to game day.');
-  const ranked = rows.filter(r => r.edge != null).sort((a, b) => b.edge - a.edge);
-  const best = ranked[0] || rows.slice().sort((a, b) => a.book - b.book)[0];
-  return { best, rows: ranked.length ? ranked : rows };
-}
+$('pp').addEventListener('input', e => { s.pricePerPoint = +e.target.value; render(); });
+$('rs').addEventListener('input', e => { s.realScore = +e.target.value; render(); });
+$('base').addEventListener('input', e => { const v = parseFloat(e.target.value); s.baseCost = isFinite(v) && v >= 0 ? v : 0; render(); });
+$('fee').addEventListener('change', e => { s.feePct = +e.target.value; render(); });
+$('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
-/* ---------------- UI ---------------- */
-const quips = ['Lacing up…', 'Scouting the lines…', 'Stripping the vig…', 'Asking the BPI oracle…', 'Checking the injury vibes…', 'Running the numbers…'];
-
-function renderPick(b, checkedAt){
-  const [label, col] = tier(b.edge);
-  document.documentElement.style.setProperty('--team', b.color);
-  const lo = Math.min(b.book, b.model ?? b.book), hi = Math.max(b.book, b.model ?? b.book);
-  $('pick').innerHTML = `
-    <span class="tier" style="color:${col}">${label}</span>
-    <div class="team"><img src="${b.logo}" alt=""><div><h2>${b.name}</h2><p>${b.game} · ${b.when}</p></div></div>
-    <div class="edge" id="edgeNum">${b.edge != null ? '+0.0' : fmtML(b.line)} <small>${b.edge != null ? 'pts edge' : 'moneyline'}</small></div>
-    ${b.model != null ? `
-    <div class="meter">
-      <div class="gap" style="left:${lo*100}%;width:${(hi-lo)*100}%"></div>
-      <div class="dot" style="left:${b.book*100}%;background:var(--orange)"></div>
-      <div class="dot" style="left:${b.model*100}%;background:var(--mint)"></div>
-    </div>
-    <div class="legend"><span>🟠 Book <b>${pct(b.book)}</b></span><span>🟢 ESPN <b>${pct(b.model)}</b></span></div>` : ''}
-    <div class="facts">
-      <span class="chip">Moneyline <b>${fmtML(b.line)}</b></span>
-      <span class="chip">${b.provider}</span>
-      <span class="chip">${checkedAt ? 'Checked ' + checkedAt : 'Just now'}</span>
-    </div>`;
-  requestAnimationFrame(() => $('pick').classList.add('show'));
-  if(b.edge != null && !checkedAt) countUp($('edgeNum'), b.edge * 100);
-}
-function countUp(el, target){
-  const t0 = performance.now(), dur = 900;
-  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    el.firstChild.nodeValue = (target >= 0 ? '+' : '') + (target * e).toFixed(1) + ' ';
-    if(k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-function renderBoard(rows){
-  const max = Math.max(0.05, ...rows.map(r => Math.abs(r.edge ?? 0)));
-  $('board').innerHTML = rows.map(r => {
-    const e = r.edge ?? 0, w = Math.abs(e) / max * 50;
-    return `<div class="row"><img src="${r.logo}" alt="">
-      <div><b>${r.abbr}</b> <span class="g">${fmtML(r.line)}</span><div class="g">${r.game} · ${r.when}</div></div>
-      <div class="bar"><i style="${e >= 0 ? `left:50%;width:${w}%;background:var(--mint)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div>
-      <div class="num ${e >= 0 ? 'pos' : 'neg'}">${r.edge == null ? '–' : (e >= 0 ? '+' : '') + (e*100).toFixed(1)}</div></div>`;
-  }).join('');
-  $('boardWrap').hidden = false;
-}
-
-/* confetti in the team's colour */
-function confetti(color){
-  const c = $('fx'), x = c.getContext('2d'); c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
-  x.scale(devicePixelRatio, devicePixelRatio);
-  const cols = [color, '#ff8a2a', '#2ee6aa', '#ffd36e', '#ffffff'];
-  const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: 260, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
-    s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.random() * cols.length | 0], ball: Math.random() < .12 }));
-  const t0 = performance.now();
-  (function frame(now){
-    x.clearRect(0, 0, innerWidth, innerHeight);
-    for(const p of P){ p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      x.save(); x.translate(p.x, p.y); x.rotate(p.r);
-      if(p.ball){ x.font = (p.s * 2.4) + 'px serif'; x.fillText('🏀', -p.s, p.s); }
-      else { x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); }
-      x.restore(); }
-    if(now - t0 < 2600) requestAnimationFrame(frame); else x.clearRect(0, 0, innerWidth, innerHeight);
-  })(t0);
-}
-
-/* ---------------- notifications ---------------- */
-let swReg = null;
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => swReg = r).catch(() => {});
-async function ping(b){
-  if(!('Notification' in window)) return 'unsupported';
-  if(Notification.permission === 'default') await Notification.requestPermission();
-  if(Notification.permission !== 'granted') return 'blocked';
-  const reg = swReg || await navigator.serviceWorker.ready;
-  const [label] = tier(b.edge);
-  const title = b.edge != null ? `${label.split(' ')[0]} ${b.abbr} ${fmtML(b.line)} · +${(b.edge*100).toFixed(1)} pts edge` : `${label} ${b.abbr} ${fmtML(b.line)}`;
-  const body = b.edge != null
-    ? `${b.name} vs ${b.opp} · ${b.when}\nBook ${pct(b.book)} → ESPN ${pct(b.model)}`
-    : `${b.name} vs ${b.opp} · ${b.when} · Book ${pct(b.book)}`;
-  await reg.showNotification(title, { body, icon: b.logo || 'icon-192.png', badge: 'badge-96.png',
-    tag: 'hoop-edge', renotify: true, vibrate: [80, 60, 80, 60, 220] });
-  return 'sent';
-}
-
-/* ---------------- the button ---------------- */
-let busy = false;
-async function go(){
-  if(busy) return; busy = true;
-  navigator.vibrate?.(30);
-  $('ball').classList.add('busy'); $('court').classList.add('busy'); $('pick').classList.remove('show');
-  let qi = 0; $('status').textContent = quips[0];
-  const qt = setInterval(() => $('status').textContent = quips[++qi % quips.length], 650);
-  try{
-    const [{ best, rows }] = await Promise.all([scout(), sleep(1400)]);   // a little suspense
-    clearInterval(qt);
-    renderPick(best); renderBoard(rows);
-    if((best.edge ?? 0) > 0) confetti(best.color);
-    navigator.vibrate?.([60, 40, 60]);
-    localStorage.setItem('lastPick', JSON.stringify({ best, rows, at: Date.now() }));
-    const sent = await ping(best);
-    $('status').textContent = sent === 'sent' ? '📲 Pinged your phone!' :
-      sent === 'blocked' ? 'Notifications are blocked. Allow them in the app settings.' : 'Notifications not supported here.';
-  }catch(e){
-    clearInterval(qt);
-    $('status').textContent = '😵 ' + (e.message === 'Failed to fetch' ? 'Couldn\'t reach ESPN. Check your connection.' : e.message);
-  }
-  $('ball').classList.remove('busy'); $('court').classList.remove('busy'); busy = false;
-}
-$('ball').onclick = go;
-
-/* show the last result when the app opens */
-try{
-  const last = JSON.parse(localStorage.getItem('lastPick') || 'null');
-  if(last){
-    const mins = Math.round((Date.now() - last.at) / 60000);
-    renderPick(last.best, mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago');
-    renderBoard(last.rows);
-    $('status').textContent = 'Last pick shown. Tap the ball for a fresh one.';
-  }
-}catch{}
-
-/* home-screen shortcut "Find the edge now" */
-if(new URLSearchParams(location.search).get('go')) setTimeout(go, 400);
-
-/* install button (Chrome offers this when the app isn't installed yet) */
-let deferred;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('install').style.display = 'block'; });
-$('install').onclick = async () => { if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('install').style.display = 'none'; };
-addEventListener('appinstalled', () => { $('install').style.display = 'none'; $('status').textContent = 'Installed! Open Hoop Edge from your home screen. 🏀'; });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
