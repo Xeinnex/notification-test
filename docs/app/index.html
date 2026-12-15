@@ -7,28 +7,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#14182a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07040f">
 <style>
   :root{
-    --bg:#14182a; --panel:#1c2138; --line:#2b3150; --text:#eef1fa; --muted:#8a92b2;
-    --good:#2fbf71; --warn:#f08a24; --accent:#6c8cff; --track:#2b3150;
+    --bg:#07040f; --panel:#0e0a1f; --line:#2a1f4d; --text:#f4f1ff; --muted:#9a8fc9;
+    --good:#39ff88; --warn:#ffb020; --accent:#00f0ff; --pink:#ff2bd6; --track:#2a1f4d;
     color-scheme:dark;
   }
-  @media (prefers-color-scheme: light){
-    :root{ --bg:#f4f6fb; --panel:#ffffff; --line:#e2e6f0; --text:#1a1f33; --muted:#6b7390;
-           --good:#1f9d5b; --warn:#d9700f; --accent:#4062e8; --track:#dfe4f0; color-scheme:light; }
-  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--text);
+  html,body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#1f0b3d 0%,var(--bg) 60%) fixed,var(--bg);color:var(--text);
     font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   body{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px)}
-  .calc{max-width:480px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .calc{max-width:480px;margin:0 auto;background:var(--panel);border:1px solid rgba(0,240,255,.35);border-radius:14px;padding:10px 12px;
+    box-shadow:0 0 0 1px rgba(255,43,214,.15),0 0 24px rgba(0,240,255,.15),inset 0 0 30px rgba(255,43,214,.06)}
   .num,table{font-variant-numeric:tabular-nums}
 
   .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
-  .top h1{margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
-  .reset{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:3px 9px;font-size:12px}
+  .top h1{margin:0;font-size:13px;font-weight:800;letter-spacing:.12em;background:linear-gradient(90deg,var(--accent),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .reset{border:1px solid rgba(255,43,214,.5);background:transparent;color:var(--muted);border-radius:8px;padding:3px 9px;font-size:12px}
 
   /* sliders */
   .field{margin:4px 0 2px}
@@ -73,22 +69,26 @@
   .in{display:flex;align-items:center;gap:8px;margin:6px 0}
   .in label{font-size:12.5px;color:var(--muted);white-space:nowrap}
   .in input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);
-    background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 10px;text-align:right}
+    background:var(--bg);border:1px solid rgba(0,240,255,.5);border-radius:9px;padding:6px 10px;text-align:right;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.6);outline:none}
+  .in input:focus{box-shadow:0 0 12px rgba(0,240,255,.45)}
   .in span{font-size:12.5px;color:var(--muted)}
   .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 6px}
   .chip{font:inherit;font-size:12px;font-weight:700;padding:7px 2px;border-radius:8px;border:1px solid var(--line);
     background:transparent;color:var(--c)}
   .chip small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
-  .chip.on{background:var(--c);color:#fff;border-color:var(--c)}
-  .chip.on small{color:rgba(255,255,255,.85)}
-  .ppp{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0;margin-bottom:6px}
+  .chip{text-shadow:0 0 6px var(--c)}
+  .chip.on{background:var(--c);color:#07040f;border-color:var(--c);text-shadow:none;box-shadow:0 0 14px var(--c)}
+  .chip.on small{color:rgba(7,4,15,.75)}
+  .ppp{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,43,214,.35);border-bottom:1px solid rgba(255,43,214,.35);padding:5px 0;margin-bottom:6px}
   .ppp small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .ppp b{font-size:22px}
+  .ppp b{font-size:24px;color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.7)}
   .ppp .f{font-size:11px;color:var(--muted);text-align:right}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;column-gap:12px}
-  .grid div{display:flex;justify-content:space-between;padding:3px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-  .grid div span{color:var(--muted)}
-  .grid div b{font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;column-gap:10px}
+  .grid div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .grid div span{color:var(--muted);font-size:12.5px}
+  .grid div span i{font-style:normal;color:var(--pink);margin:0 2px}
+  .grid div b{font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
+  .grid div:nth-child(odd){background:rgba(0,240,255,.035)}
   .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
 </style>
 </head>
@@ -129,14 +129,23 @@ const RARITIES = [
 ];
 const TAX = 0.10;          // selling tax taken from the sale
 const PROFIT_CUT = 0.80;   // pay at most 80% of break-even (the "20% profit" rule)
-const RATINGS = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5);   // 1.0 … 10.0
+const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
 const ROUND_TO = 10;       // always round pay prices down to this
 const DEFAULTS = { sale: 20000, rarity: 'Epic' };
 const STORE_KEY = 'raxInvest.v1';
 
 /* ---------- formulas ---------- */
 const perPoint = (sale, points) => sale * (1 - TAX) / points * PROFIT_CUT;
-const payPrice = (rating, ppp) => Math.floor(rating * ppp / ROUND_TO) * ROUND_TO;
+const payPrice = (tenths, ppp) => Math.floor(tenths * ppp / 10 / ROUND_TO + 1e-9) * ROUND_TO;
+/** For each rounded pay price, the lowest Real Score (0.1 steps) that reaches it. */
+function ranges(ppp){
+  const out = [];
+  for (let t = MIN_SCORE; t <= MAX_SCORE; t++) {
+    const price = payPrice(t, ppp), last = out[out.length - 1];
+    if (last && last.price === price) last.to = t; else out.push({ from: t, to: t, price });
+  }
+  return out;
+}
 
 /* ---------- ui ---------- */
 const $ = id => document.getElementById(id);
@@ -155,9 +164,12 @@ function render(){
   const ppp = perPoint(s.sale, r.points);
   $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
   $('formula').innerHTML = `${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')}<br>× ${PROFIT_CUT}`;
-  $('grid').style.gridTemplateRows = `repeat(${Math.ceil(RATINGS.length / 3)}, auto)`;
-  $('grid').innerHTML = RATINGS.map(x => `<div><span>${x.toFixed(1)}</span><b>${fmt(payPrice(x, ppp))}</b></div>`).join('');
-  $('foot').textContent = `Max price to pay by Real Score, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
+  const list = ranges(ppp).filter(r => r.price > 0), cols = list.length > 16 ? 3 : 2;
+  $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
+  const sc = t => (t / 10).toFixed(1);
+  $('grid').innerHTML = list.map(r => `<div><span>${sc(r.from)}<i>+</i></span><b>${fmt(r.price)}</b></div>`).join('');
+  $('foot').textContent = `Minimum Real Score → max price you can pay, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
