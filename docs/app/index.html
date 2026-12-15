@@ -84,10 +84,10 @@
   .ppp b{font-size:24px;color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.7)}
   .ppp .f{font-size:11px;color:var(--muted);text-align:right}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;column-gap:10px}
-  .grid div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .grid div{display:flex;justify-content:flex-start;gap:9px;align-items:baseline;padding:3px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
   .grid div span{color:var(--muted);font-size:12.5px}
   .grid div span i{font-style:normal;color:var(--pink);margin:0 2px}
-  .grid div b{font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
+  .grid div b{min-width:var(--pw,3ch);text-align:right;font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
   .grid div:nth-child(odd){background:rgba(0,240,255,.035)}
   .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
 </style>
@@ -168,8 +168,9 @@ function render(){
   $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
   const sc = t => (t / 10).toFixed(1);
-  $('grid').innerHTML = list.map(r => `<div><span>${sc(r.from)}<i>+</i></span><b>${fmt(r.price)}</b></div>`).join('');
-  $('foot').textContent = `Minimum Real Score → max price you can pay, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
+  $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
+  $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
+  $('foot').textContent = `Max price to pay ← minimum Real Score needed, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
