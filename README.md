@@ -1,6 +1,6 @@
-# RAX Calculator
+# RAX Investment Table
 
-Real Sports RAX investment calculator, served by GitHub Pages: https://xeinnex.github.io/notification-test/app/
+Real Sports RAX investment table: bulk sale price + rarity -> max price to pay per Real Score, served by GitHub Pages: https://xeinnex.github.io/notification-test/app/
 Installable web app (Chrome ⋮ > Install app). Runs entirely on the phone; settings saved in localStorage.
 
 - Rarity thresholds, multipliers, colors, fee options and defaults live in the config block at the top of the script in `docs/app/index.html`.

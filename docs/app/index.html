@@ -68,101 +68,103 @@
   td.r small{font-weight:500;color:var(--muted);font-size:11px;margin-left:3px}
   td.c{font-weight:600}
   td.b{font-size:12px;color:var(--muted)}
+
+  /* investment table */
+  .in{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .in label{font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .in input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);
+    background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 10px;text-align:right}
+  .in span{font-size:12.5px;color:var(--muted)}
+  .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 6px}
+  .chip{font:inherit;font-size:12px;font-weight:700;padding:7px 2px;border-radius:8px;border:1px solid var(--line);
+    background:transparent;color:var(--c)}
+  .chip small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+  .chip.on{background:var(--c);color:#fff;border-color:var(--c)}
+  .chip.on small{color:rgba(255,255,255,.85)}
+  .ppp{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0;margin-bottom:6px}
+  .ppp small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .ppp b{font-size:22px}
+  .ppp .f{font-size:11px;color:var(--muted);text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:12px}
+  .grid div{display:flex;justify-content:space-between;padding:3px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .grid div span{color:var(--muted)}
+  .grid div b{font-weight:700}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
-<main class="calc" id="calc">
+<main class="calc">
   <div class="top">
-    <h1>RAX CALCULATOR</h1>
+    <h1>RAX INVESTMENT TABLE</h1>
     <button class="reset" id="reset" type="button">↺ Reset</button>
   </div>
 
-  <div class="field">
-    <div class="lab"><span>RAX per Real Score point</span><b class="num" id="ppVal"></b></div>
-    <input type="range" id="pp" min="5" max="50" step="0.5" aria-label="RAX per point">
+  <div class="in">
+    <label for="sale">Bulk sale</label>
+    <input id="sale" type="text" inputmode="numeric" autocomplete="off" aria-label="Bulk sale price in RAX">
+    <span>RAX</span>
   </div>
 
-  <div class="field">
-    <div class="lab"><span>Play card Real Score</span><b class="num" id="rsVal"></b></div>
-    <input type="range" id="rs" min="1" max="10" step="0.1" aria-label="Real Score">
+  <div class="chips" id="chips"></div>
+
+  <div class="ppp">
+    <div><small>Max pay per point</small><br><b class="num" id="ppp"></b></div>
+    <div class="f num" id="formula"></div>
   </div>
 
-  <div class="deal num">
-    <div class="g"><small>Great deal</small><span id="great"></span></div>
-    <div class="t"><small>Target</small><span id="target"></span></div>
-    <div class="x"><small>Expensive</small><span id="exp"></span></div>
-  </div>
-
-  <div class="set">
-    <label>Base card <input type="number" id="base" inputmode="numeric" min="0" step="10"></label>
-    <label>Fee <select id="fee"></select></label>
-    <span class="note" title="Selling fee is an assumption, not a verified marketplace rule">fee assumed</span>
-  </div>
-
-  <table>
-    <thead><tr><th>Rarity</th><th>Points</th><th>Upgrade</th><th>Break-even</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <div class="grid" id="grid"></div>
+  <div class="foot" id="foot"></div>
 </main>
 
 <script>
 /* ---------- configuration (edit here) ---------- */
 const RARITIES = [
-  { name: 'Common',    points: 10,   mult: 2,   color: '#5295eb' },
-  { name: 'Uncommon',  points: 30,   mult: 3,   color: '#38b879' },
-  { name: 'Rare',      points: 80,   mult: 4,   color: '#e99b43' },
-  { name: 'Epic',      points: 180,  mult: 10,  color: '#e35260' },
-  { name: 'Legendary', points: 380,  mult: 25,  color: '#a575ed' },
-  { name: 'Mystic',    points: 1380, mult: 75,  color: '#d9b448' },
-  { name: 'Iconic',    points: 3380, mult: 150, color: '#e76bb9' },
+  { name: 'Common',    points: 10,   color: '#5295eb' },
+  { name: 'Uncommon',  points: 30,   color: '#38b879' },
+  { name: 'Rare',      points: 80,   color: '#e99b43' },
+  { name: 'Epic',      points: 180,  color: '#e35260' },
+  { name: 'Legendary', points: 380,  color: '#a575ed' },
+  { name: 'Mystic',    points: 1380, color: '#d9b448' },
+  { name: 'Iconic',    points: 3380, color: '#e76bb9' },
 ];
-const FEE_OPTIONS = [0, 2.5, 5, 7.5, 10, 15];   // % (assumed, not verified)
-const DEFAULTS = { pricePerPoint: 17, realScore: 3.3, baseCost: 200, feePct: 5 };
-const GREAT_DEAL = 0.90, EXPENSIVE = 1.10;
-const STORE_KEY = 'raxCalc.v1';
+const TAX = 0.10;          // selling tax taken from the sale
+const PROFIT_CUT = 0.80;   // pay at most 80% of break-even (the "20% profit" rule)
+const RATINGS = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5);   // 1.0 … 10.0
+const ROUND_TO = 10;       // always round pay prices down to this
+const DEFAULTS = { sale: 20000, rarity: 'Epic' };
+const STORE_KEY = 'raxInvest.v1';
 
 /* ---------- formulas ---------- */
-const targetPrice   = (score, ppp) => score * ppp;
-const upgradeCost   = (points, ppp) => points * ppp;
-const breakEven     = (upgrade, base, feePct) => Math.ceil((upgrade + base) / (1 - feePct / 100));
+const perPoint = (sale, points) => sale * (1 - TAX) / points * PROFIT_CUT;
+const payPrice = (rating, ppp) => Math.floor(rating * ppp / ROUND_TO) * ROUND_TO;
 
-/* ---------- state ---------- */
+/* ---------- ui ---------- */
 const $ = id => document.getElementById(id);
-const fmt = n => Math.round(n).toLocaleString('en-US');
-const fmt1 = n => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt = n => Math.floor(n).toLocaleString('en-US');
 let s = { ...DEFAULTS };
 try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch {}
 
-$('fee').innerHTML = FEE_OPTIONS.map(f => `<option value="${f}">${f}%</option>`).join('');
-$('rows').innerHTML = RARITIES.map((r, i) =>
-  `<tr><td class="r" style="color:${r.color}">${r.name}<small>${r.mult}x</small></td>
-   <td>${fmt(r.points)}</td><td class="c" id="u${i}"></td><td class="b" id="b${i}"></td></tr>`).join('');
-
-function fill(el){ el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+$('chips').innerHTML = RARITIES.map(r =>
+  `<button class="chip" style="--c:${r.color}" data-r="${r.name}">${r.name}<small>${r.points.toLocaleString('en-US')} pts</small></button>`).join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { s.rarity = b.dataset.r; render(); } });
 
 function render(){
-  $('pp').value = s.pricePerPoint; $('rs').value = s.realScore;
-  if (document.activeElement !== $('base')) $('base').value = s.baseCost;
-  $('fee').value = s.feePct;
-  fill($('pp')); fill($('rs'));
-  $('ppVal').textContent = fmt1(s.pricePerPoint) + ' RAX';
-  $('rsVal').textContent = fmt1(s.realScore);
-  const t = targetPrice(s.realScore, s.pricePerPoint);
-  $('great').textContent = fmt(t * GREAT_DEAL);
-  $('target').textContent = fmt(t);
-  $('exp').textContent = fmt(t * EXPENSIVE);
-  RARITIES.forEach((r, i) => {
-    const u = upgradeCost(r.points, s.pricePerPoint);
-    $('u' + i).textContent = fmt(u);
-    $('b' + i).textContent = fmt(breakEven(u, s.baseCost, s.feePct));
-  });
+  const r = RARITIES.find(x => x.name === s.rarity) || RARITIES[3];
+  document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === r.name));
+  if (document.activeElement !== $('sale')) $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : '';
+  const ppp = perPoint(s.sale, r.points);
+  $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
+  $('formula').innerHTML = `${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')}<br>× ${PROFIT_CUT}`;
+  $('grid').innerHTML = RATINGS.map(x => `<div><span>${x.toFixed(1)}</span><b>${fmt(payPrice(x, ppp))}</b></div>`).join('');
+  $('foot').textContent = `Max price to pay by Real Score, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
-$('pp').addEventListener('input', e => { s.pricePerPoint = +e.target.value; render(); });
-$('rs').addEventListener('input', e => { s.realScore = +e.target.value; render(); });
-$('base').addEventListener('input', e => { const v = parseFloat(e.target.value); s.baseCost = isFinite(v) && v >= 0 ? v : 0; render(); });
-$('fee').addEventListener('change', e => { s.feePct = +e.target.value; render(); });
+$('sale').addEventListener('input', e => {
+  const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
+  s.sale = isFinite(v) ? v : 0; render();
+});
+$('sale').addEventListener('blur', render);
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
 render();
