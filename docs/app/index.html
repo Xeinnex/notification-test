@@ -94,8 +94,8 @@
   .sec{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,43,214,.35)}
   .sec h2{margin:0 0 4px;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .spend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
-  .spend div{padding:4px 0;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
-  .spend div.on{border-color:var(--c);box-shadow:0 0 10px var(--c)}
+  .spend button{font:inherit;color:var(--text);padding:4px 0;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .spend button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 12px var(--c)}
   .spend small{display:block;font-size:10px;font-weight:700;color:var(--c)}
   .spend b{font-size:clamp(11px,3.2vw,13px);font-variant-numeric:tabular-nums}
   .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-top:8px}
@@ -136,7 +136,7 @@
   <div class="foot" id="foot"></div>
 
   <div class="sec">
-    <h2>Spend to build each rarity at <span id="sp-ppp"></span>/pt</h2>
+    <h2>Spend at <span id="sp-ppp"></span>/pt · tap the rarity you'll sell</h2>
     <div class="spend" id="spend"></div>
   </div>
 
@@ -206,14 +206,18 @@ function render(){
   $('foot').textContent = `Max price to pay ← minimum Real Score needed, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
   // spend to build each rarity at the current max pay per point
   $('sp-ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  $('spend').innerHTML = RARITIES.map(x => `<div class="${x === r ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * ppp)}</b></div>`).join('');
+  const sr = RARITIES.find(x => x.name === s.sellRarity) || r;
+  $('spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * ppp)}</b></button>`).join('');
   // resale check for the selected rarity: price × 0.9 − spend
-  const cost = r.points * ppp, max = Math.max(1000, Math.ceil(s.sale * 2 / 1000) * 1000);
-  if (s.resale == null || s.resaleFor !== r.name + ':' + s.sale) { s.resale = s.sale; s.resaleFor = r.name + ':' + s.sale; }
+  // default sale price = what gives the same 25% return (equals the bulk sale for the top rarity)
+  const cost = sr.points * ppp, start = Math.round(cost / (1 - TAX) / PROFIT_CUT / 100) * 100;
+  const key = r.name + ':' + sr.name + ':' + s.sale;
+  if (s.resale == null || s.resaleFor !== key) { s.resale = start; s.resaleFor = key; }
+  const max = Math.max(1000, Math.ceil(start * 2 / 1000) * 1000);
   const rs = $('resale'); rs.max = max; rs.value = Math.min(s.resale, max);
   rs.style.setProperty('--p', (rs.value / max * 100) + '%');
   const net = s.resale * (1 - TAX), profit = net - cost;
-  $('rs-name').textContent = r.name; $('rs-name').style.color = r.color;
+  $('rs-name').textContent = sr.name; $('rs-name').style.color = sr.color;
   $('rsVal').textContent = fmt(s.resale) + ' RAX';
   $('rs-calc').textContent = `${fmt(s.resale)} × ${1 - TAX} − ${fmt(cost)}`;
   $('profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
@@ -227,6 +231,7 @@ $('sale').addEventListener('input', e => {
   s.sale = isFinite(v) ? v : 0; render();
 });
 $('sale').addEventListener('blur', render);
+$('spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s.sellRarity = b.dataset.r; render(); } });
 $('resale').addEventListener('input', e => { s.resale = +e.target.value; render(); });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
