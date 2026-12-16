@@ -90,6 +90,26 @@
   .grid div b{min-width:var(--pw,3ch);text-align:right;font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
   .grid div:nth-child(odd){background:rgba(0,240,255,.035)}
   .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
+  /* spend + resale check */
+  .sec{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,43,214,.35)}
+  .sec h2{margin:0 0 4px;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .spend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
+  .spend div{padding:4px 0;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .spend div.on{border-color:var(--c);box-shadow:0 0 10px var(--c)}
+  .spend small{display:block;font-size:10px;font-weight:700;color:var(--c)}
+  .spend b{font-size:clamp(11px,3.2vw,13px);font-variant-numeric:tabular-nums}
+  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .lab b{color:var(--accent);font-size:15px;text-shadow:0 0 8px rgba(0,240,255,.5)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#07040f;border:3px solid var(--accent);box-shadow:0 0 10px var(--accent)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
+  input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#07040f;border:3px solid var(--accent)}
+  .math{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
+  .math b{font-size:20px}
+  .math .up{color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.6)}
+  .math .down{color:#ff4d6d;text-shadow:0 0 10px rgba(255,77,109,.6)}
 </style>
 </head>
 <body>
@@ -114,6 +134,20 @@
 
   <div class="grid" id="grid"></div>
   <div class="foot" id="foot"></div>
+
+  <div class="sec">
+    <h2>Spend to build each rarity at <span id="sp-ppp"></span>/pt</h2>
+    <div class="spend" id="spend"></div>
+  </div>
+
+  <div class="sec">
+    <div class="lab" style="margin-top:0"><span>If <span id="rs-name"></span> sells for</span><b class="num" id="rsVal"></b></div>
+    <input type="range" id="resale" min="0" step="100" aria-label="Resale price">
+    <div class="math">
+      <span id="rs-calc"></span>
+      <span><b id="profit"></b> <span id="roi"></span></span>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -170,6 +204,21 @@ function render(){
   $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
   $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
   $('foot').textContent = `Max price to pay ← minimum Real Score needed, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
+  // spend to build each rarity at the current max pay per point
+  $('sp-ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  $('spend').innerHTML = RARITIES.map(x => `<div class="${x === r ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * ppp)}</b></div>`).join('');
+  // resale check for the selected rarity: price × 0.9 − spend
+  const cost = r.points * ppp, max = Math.max(1000, Math.ceil(s.sale * 2 / 1000) * 1000);
+  if (s.resale == null || s.resaleFor !== r.name + ':' + s.sale) { s.resale = s.sale; s.resaleFor = r.name + ':' + s.sale; }
+  const rs = $('resale'); rs.max = max; rs.value = Math.min(s.resale, max);
+  rs.style.setProperty('--p', (rs.value / max * 100) + '%');
+  const net = s.resale * (1 - TAX), profit = net - cost;
+  $('rs-name').textContent = r.name; $('rs-name').style.color = r.color;
+  $('rsVal').textContent = fmt(s.resale) + ' RAX';
+  $('rs-calc').textContent = `${fmt(s.resale)} × ${1 - TAX} − ${fmt(cost)}`;
+  $('profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
+  $('profit').className = profit >= 0 ? 'up' : 'down';
+  $('roi').textContent = cost > 0 ? `(${profit >= 0 ? '+' : ''}${Math.round(profit / cost * 100)}%)` : '';
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
@@ -178,6 +227,7 @@ $('sale').addEventListener('input', e => {
   s.sale = isFinite(v) ? v : 0; render();
 });
 $('sale').addEventListener('blur', render);
+$('resale').addEventListener('input', e => { s.resale = +e.target.value; render(); });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
 render();
