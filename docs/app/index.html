@@ -136,12 +136,12 @@
   <div class="foot" id="foot"></div>
 
   <div class="sec">
-    <h2>Spend at <span id="sp-ppp"></span>/pt · tap the rarity you'll sell</h2>
+    <h2>Your cost at <span id="sp-ppp"></span>/pt · tap the rarity you'll sell</h2>
     <div class="spend" id="spend"></div>
   </div>
 
   <div class="sec">
-    <div class="lab" style="margin-top:0"><span>If <span id="rs-name"></span> sells for</span><b class="num" id="rsVal"></b></div>
+    <div class="lab" style="margin-top:0"><span>Sell <span id="rs-name"></span> for <small id="be" style="opacity:.8"></small></span><b class="num" id="rsVal"></b></div>
     <input type="range" id="resale" min="0" step="100" aria-label="Resale price">
     <div class="math">
       <span id="rs-calc"></span>
@@ -204,13 +204,15 @@ function render(){
   $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
   $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
   $('foot').textContent = `Max price to pay ← minimum Real Score needed, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
-  // spend to build each rarity at the current max pay per point
-  $('sp-ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  // your cost: the bulk price you paid for the top rarity, scaled by points for the others
+  const paidPerPoint = r.points ? s.sale / r.points : 0;
+  $('sp-ppp').textContent = paidPerPoint.toLocaleString('en-US', { maximumFractionDigits: 1 });
   const sr = RARITIES.find(x => x.name === s.sellRarity) || r;
-  $('spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * ppp)}</b></button>`).join('');
+  $('spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * paidPerPoint)}</b></button>`).join('');
   // resale check for the selected rarity: price × 0.9 − spend
-  // default sale price = what gives the same 25% return (equals the bulk sale for the top rarity)
-  const cost = sr.points * ppp, start = Math.round(cost / (1 - TAX) / PROFIT_CUT / 100) * 100;
+  // break-even sale price covers the cost after the 10% tax; slider starts at +25% over cost
+  const cost = sr.points * paidPerPoint, breakEven = Math.ceil(cost / (1 - TAX));
+  const start = Math.ceil(cost * 1.25 / (1 - TAX) / 100) * 100;
   const key = r.name + ':' + sr.name + ':' + s.sale;
   if (s.resale == null || s.resaleFor !== key) { s.resale = start; s.resaleFor = key; }
   const max = Math.max(1000, Math.ceil(start * 2 / 1000) * 1000);
@@ -219,6 +221,7 @@ function render(){
   const net = s.resale * (1 - TAX), profit = net - cost;
   $('rs-name').textContent = sr.name; $('rs-name').style.color = sr.color;
   $('rsVal').textContent = fmt(s.resale) + ' RAX';
+  $('be').textContent = 'break-even ' + fmt(breakEven);
   $('rs-calc').textContent = `${fmt(s.resale)} × ${1 - TAX} − ${fmt(cost)}`;
   $('profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
   $('profit').className = profit >= 0 ? 'up' : 'down';
@@ -230,7 +233,7 @@ $('sale').addEventListener('input', e => {
   const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
   s.sale = isFinite(v) ? v : 0; render();
 });
-$('sale').addEventListener('blur', render);
+$('sale').addEventListener('blur', () => { $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : ''; });
 $('spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s.sellRarity = b.dataset.r; render(); } });
 $('resale').addEventListener('input', e => { s.resale = +e.target.value; render(); });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
