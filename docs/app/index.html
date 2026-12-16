@@ -167,6 +167,7 @@ const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
 const ROUND_TO = 10;       // always round pay prices down to this
 const DEFAULTS = { sale: 20000, rarity: 'Epic' };
 const STORE_KEY = 'raxInvest.v2';
+const SLIDER = { min: 1000, max: 20000, step: 100 };   // sell price slider
 
 /* ---------- formulas ---------- */
 const perPoint = (sale, points) => sale * (1 - TAX) / points * PROFIT_CUT;
@@ -204,7 +205,7 @@ for (const [id, cfg] of Object.entries(PANELS)) {
       : `<b class="num" id="${id}-pp" style="color:var(--warn)"></b>`}<h2>/pt · ${cfg.note}</h2></div>
     <div class="spend" id="${id}-spend"></div>
     <div class="lab"><span>Sell <span id="${id}-name"></span> for <small id="${id}-be" style="opacity:.8"></small></span><b class="num" id="${id}-val"></b></div>
-    <input type="range" id="${id}-resale" min="0" step="10" aria-label="Resale price">
+    <input type="range" id="${id}-resale" min="${SLIDER.min}" max="${SLIDER.max}" step="${SLIDER.step}" aria-label="Resale price">
     <div class="math"><span id="${id}-calc"></span><span><b id="${id}-profit"></b> <span id="${id}-roi"></span></span></div>
   </div>`;
   $(id + '-spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s[id + 'Sell'] = b.dataset.r; render(); } });
@@ -220,12 +221,12 @@ function renderPanel(id, perPoint, r){
   $(id + '-spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * perPoint)}</b></button>`).join('');
   // sell × 0.9 − cost; break-even covers the 10% tax; slider starts at +25% over cost
   const cost = sr.points * perPoint, breakEven = Math.ceil(cost / (1 - TAX));
-  const start = Math.ceil(cost * 1.25 / (1 - TAX) / 100) * 100;
+  const start = Math.min(SLIDER.max, Math.max(SLIDER.min, Math.ceil(cost * 1.25 / (1 - TAX) / SLIDER.step) * SLIDER.step));
   const key = r.name + ':' + sr.name + ':' + s.sale + ':' + perPoint;
   if (s[id + 'Resale'] == null || s[id + 'ResaleFor'] !== key) { s[id + 'Resale'] = start; s[id + 'ResaleFor'] = key; }
-  const resale = s[id + 'Resale'], max = Math.max(1000, Math.ceil(start * 2 / 1000) * 1000);
-  const rs = $(id + '-resale'); rs.max = max; rs.value = Math.min(resale, max);
-  rs.style.setProperty('--p', (rs.value / max * 100) + '%');
+  const resale = Math.min(SLIDER.max, Math.max(SLIDER.min, s[id + 'Resale']));
+  const rs = $(id + '-resale'); rs.value = resale;
+  rs.style.setProperty('--p', ((resale - SLIDER.min) / (SLIDER.max - SLIDER.min) * 100) + '%');
   const profit = resale * (1 - TAX) - cost;
   $(id + '-name').textContent = sr.name; $(id + '-name').style.color = sr.color;
   $(id + '-val').textContent = fmt(resale) + ' RAX';
