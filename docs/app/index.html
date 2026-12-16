@@ -97,7 +97,7 @@
   /* spend + resale check */
   .sec{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,43,214,.35)}
   .paid{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-  .paid h2{margin:0!important}
+  .paid h2{margin:0!important;white-space:nowrap}
   .paid input{width:64px;font:inherit;font-weight:800;font-size:14px;text-align:right;color:var(--good);background:var(--bg);
     border:1px solid rgba(57,255,136,.5);border-radius:7px;padding:2px 6px;outline:none;text-shadow:0 0 6px rgba(57,255,136,.5)}
   .sec h2{margin:0 0 4px;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -106,7 +106,7 @@
   .spend button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 12px var(--c)}
   .spend small{display:block;font-size:10px;font-weight:700;color:var(--c)}
   .spend b{font-size:clamp(11px,3.2vw,13px);font-variant-numeric:tabular-nums}
-  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-top:6px}
   .lab b{color:var(--accent);font-size:15px;text-shadow:0 0 8px rgba(0,240,255,.5)}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:pan-y}
   input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
@@ -146,19 +146,8 @@
   <div class="grid" id="grid"></div>
   <div class="foot" id="foot"></div>
 
-  <div class="sec">
-    <div class="paid"><h2>Paid per point</h2><input id="paid" type="text" inputmode="decimal" autocomplete="off" aria-label="RAX paid per point"><h2>· tap the rarity you'll sell</h2></div>
-    <div class="spend" id="spend"></div>
-  </div>
-
-  <div class="sec">
-    <div class="lab" style="margin-top:0"><span>Sell <span id="rs-name"></span> for <small id="be" style="opacity:.8"></small></span><b class="num" id="rsVal"></b></div>
-    <input type="range" id="resale" min="0" step="10" aria-label="Resale price">
-    <div class="math">
-      <span id="rs-calc"></span>
-      <span><b id="profit"></b> <span id="roi"></span></span>
-    </div>
-  </div>
+  <div id="panel-paid"></div>
+  <div id="panel-bulk"></div>
 </main>
 
 <script>
@@ -177,7 +166,7 @@ const TARGET_PROFIT = 0.20;   // profit goal for the sell-price hint   // pay at
 const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
 const ROUND_TO = 10;       // always round pay prices down to this
 const DEFAULTS = { sale: 20000, rarity: 'Epic' };
-const STORE_KEY = 'raxInvest.v1';
+const STORE_KEY = 'raxInvest.v2';
 
 /* ---------- formulas ---------- */
 const perPoint = (sale, points) => sale * (1 - TAX) / points * PROFIT_CUT;
@@ -202,6 +191,51 @@ $('chips').innerHTML = RARITIES.map(r =>
   `<button class="chip" style="--c:${r.color}" data-r="${r.name}">${r.name}<small>${r.points.toLocaleString('en-US')} pts</small></button>`).join('');
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { s.rarity = b.dataset.r; render(); } });
 
+/* ---------- profit panels (same layout, different cost basis) ---------- */
+const PANELS = {
+  paid: { title: 'You paid', editable: true, note: 'edit' },
+  bulk: { title: 'At bulk price', editable: false, note: 'no discount' },
+};
+for (const [id, cfg] of Object.entries(PANELS)) {
+  $('panel-' + id).innerHTML = `
+  <div class="sec">
+    <div class="paid"><h2>${cfg.title}</h2>${cfg.editable
+      ? `<input id="${id}-pp" type="text" inputmode="decimal" autocomplete="off" aria-label="RAX paid per point">`
+      : `<b class="num" id="${id}-pp" style="color:var(--warn)"></b>`}<h2>/pt · ${cfg.note}</h2></div>
+    <div class="spend" id="${id}-spend"></div>
+    <div class="lab"><span>Sell <span id="${id}-name"></span> for <small id="${id}-be" style="opacity:.8"></small></span><b class="num" id="${id}-val"></b></div>
+    <input type="range" id="${id}-resale" min="0" step="10" aria-label="Resale price">
+    <div class="math"><span id="${id}-calc"></span><span><b id="${id}-profit"></b> <span id="${id}-roi"></span></span></div>
+  </div>`;
+  $(id + '-spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s[id + 'Sell'] = b.dataset.r; render(); } });
+  $(id + '-resale').addEventListener('input', e => { s[id + 'Resale'] = +e.target.value; render(); });
+}
+$('paid-pp').addEventListener('input', e => { const v = parseFloat(e.target.value.replace(/[^0-9.]/g, '')); s.paid = isFinite(v) ? v : 0; render(); });
+$('paid-pp').addEventListener('blur', () => { $('paid-pp').value = s.paid.toLocaleString('en-US', { maximumFractionDigits: 1 }); });
+
+function renderPanel(id, perPoint, r){
+  const pp = $(id + '-pp'), txt = perPoint.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  if (pp.tagName === 'INPUT') { if (document.activeElement !== pp) pp.value = txt; } else pp.textContent = txt;
+  const sr = RARITIES.find(x => x.name === s[id + 'Sell']) || r;
+  $(id + '-spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * perPoint)}</b></button>`).join('');
+  // sell × 0.9 − cost; break-even covers the 10% tax; slider starts at +25% over cost
+  const cost = sr.points * perPoint, breakEven = Math.ceil(cost / (1 - TAX));
+  const start = Math.ceil(cost * 1.25 / (1 - TAX) / 100) * 100;
+  const key = r.name + ':' + sr.name + ':' + s.sale + ':' + perPoint;
+  if (s[id + 'Resale'] == null || s[id + 'ResaleFor'] !== key) { s[id + 'Resale'] = start; s[id + 'ResaleFor'] = key; }
+  const resale = s[id + 'Resale'], max = Math.max(1000, Math.ceil(start * 2 / 1000) * 1000);
+  const rs = $(id + '-resale'); rs.max = max; rs.value = Math.min(resale, max);
+  rs.style.setProperty('--p', (rs.value / max * 100) + '%');
+  const profit = resale * (1 - TAX) - cost;
+  $(id + '-name').textContent = sr.name; $(id + '-name').style.color = sr.color;
+  $(id + '-val').textContent = fmt(resale) + ' RAX';
+  $(id + '-be').textContent = 'break-even ' + fmt(breakEven);
+  $(id + '-calc').textContent = `${fmt(resale)} × ${1 - TAX} − ${fmt(cost)}`;
+  $(id + '-profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
+  $(id + '-profit').className = profit >= 0 ? 'up' : 'down';
+  $(id + '-roi').textContent = cost > 0 ? `(${profit >= 0 ? '+' : ''}${Math.round(profit / cost * 100)}%)` : '';
+}
+
 function render(){
   const r = RARITIES.find(x => x.name === s.rarity) || RARITIES.find(x => x.name === DEFAULTS.rarity);
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === r.name));
@@ -218,31 +252,12 @@ function render(){
   $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
   $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
   $('foot').textContent = `Buy/pt = ${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')} × ${PROFIT_CUT}. Sell/pt = buy ÷ ${1 - TAX} (×1.2 for +20%). Table: max price ← min Real Score, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
-  // your cost: the bulk price you paid for the top rarity, scaled by points for the others
-  // cost basis: what you pay per point; starts at the suggested buy and can be overwritten
+  // what you actually paid: starts at the suggested buy, editable
   const paidKey = r.name + ':' + s.sale;
   if (s.paid == null || s.paidFor !== paidKey) { s.paid = Math.round(ppp * 10) / 10; s.paidFor = paidKey; }
-  const paidPerPoint = s.paid;
-  if (document.activeElement !== $('paid')) $('paid').value = paidPerPoint.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  const sr = RARITIES.find(x => x.name === s.sellRarity) || r;
-  $('spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * paidPerPoint)}</b></button>`).join('');
-  // resale check for the selected rarity: price × 0.9 − spend
-  // break-even sale price covers the cost after the 10% tax; slider starts at +25% over cost
-  const cost = sr.points * paidPerPoint, breakEven = Math.ceil(cost / (1 - TAX));
-  const start = Math.ceil(cost * 1.25 / (1 - TAX) / 100) * 100;
-  const key = r.name + ':' + sr.name + ':' + s.sale + ':' + paidPerPoint;
-  if (s.resale == null || s.resaleFor !== key) { s.resale = start; s.resaleFor = key; }
-  const max = Math.max(1000, Math.ceil(start * 2 / 1000) * 1000);
-  const rs = $('resale'); rs.max = max; rs.value = Math.min(s.resale, max);
-  rs.style.setProperty('--p', (rs.value / max * 100) + '%');
-  const net = s.resale * (1 - TAX), profit = net - cost;
-  $('rs-name').textContent = sr.name; $('rs-name').style.color = sr.color;
-  $('rsVal').textContent = fmt(s.resale) + ' RAX';
-  $('be').textContent = 'break-even ' + fmt(breakEven);
-  $('rs-calc').textContent = `${fmt(s.resale)} × ${1 - TAX} − ${fmt(cost)}`;
-  $('profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
-  $('profit').className = profit >= 0 ? 'up' : 'down';
-  $('roi').textContent = cost > 0 ? `(${profit >= 0 ? '+' : ''}${Math.round(profit / cost * 100)}%)` : '';
+  renderPanel('paid', s.paid, r);
+  // what it costs at the full bulk price (no discount)
+  renderPanel('bulk', r.points ? s.sale / r.points : 0, r);
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
@@ -251,10 +266,6 @@ $('sale').addEventListener('input', e => {
   s.sale = isFinite(v) ? v : 0; render();
 });
 $('sale').addEventListener('blur', () => { $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : ''; });
-$('spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s.sellRarity = b.dataset.r; render(); } });
-$('paid').addEventListener('input', e => { const v = parseFloat(e.target.value.replace(/[^0-9.]/g, '')); s.paid = isFinite(v) ? v : 0; render(); });
-$('paid').addEventListener('blur', () => { $('paid').value = s.paid.toLocaleString('en-US', { maximumFractionDigits: 1 }); });
-$('resale').addEventListener('input', e => { s.resale = +e.target.value; render(); });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
 render();
