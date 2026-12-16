@@ -83,6 +83,10 @@
   .ppp small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .ppp b{font-size:24px;color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.7)}
   .ppp .f{font-size:11px;color:var(--muted);text-align:right}
+  .sell{display:flex;gap:12px;text-align:right}
+  .sell small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .sell b{font-size:18px;color:var(--warn);text-shadow:0 0 8px rgba(255,176,32,.55)}
+  .sell div:last-child b{color:var(--pink);text-shadow:0 0 8px rgba(255,43,214,.6)}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;column-gap:10px}
   .grid div{display:flex;justify-content:flex-start;gap:9px;align-items:baseline;padding:3px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
   .grid div span{color:var(--muted);font-size:12.5px}
@@ -129,7 +133,10 @@
 
   <div class="ppp">
     <div><small>Max pay per point</small><br><b class="num" id="ppp"></b></div>
-    <div class="f num" id="formula"></div>
+    <div class="sell num">
+      <div><small>Break-even sell</small><b id="beSell"></b></div>
+      <div><small>+20% profit sell</small><b id="tgSell"></b></div>
+    </div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -161,7 +168,8 @@ const RARITIES = [
   { name: 'Iconic',    points: 3380, color: '#e76bb9' },
 ];
 const TAX = 0.10;          // selling tax taken from the sale
-const PROFIT_CUT = 0.80;   // pay at most 80% of break-even (the "20% profit" rule)
+const PROFIT_CUT = 0.80;
+const TARGET_PROFIT = 0.20;   // profit goal for the sell-price hint   // pay at most 80% of break-even (the "20% profit" rule)
 const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
 const ROUND_TO = 10;       // always round pay prices down to this
 const DEFAULTS = { sale: 20000, rarity: 'Epic' };
@@ -196,14 +204,16 @@ function render(){
   if (document.activeElement !== $('sale')) $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : '';
   const ppp = perPoint(s.sale, r.points);
   $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
-  $('formula').innerHTML = `${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')}<br>× ${PROFIT_CUT}`;
+  const p1 = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  $('beSell').textContent = p1(ppp / (1 - TAX));                  // covers the 10% tax
+  $('tgSell').textContent = p1(ppp * (1 + TARGET_PROFIT) / (1 - TAX)); // +20% on what you paid, after tax
   const list = ranges(ppp).filter(r => r.price > 0), cols = list.length > 16 ? 3 : 2;
   $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
   const sc = t => (t / 10).toFixed(1);
   $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
   $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
-  $('foot').textContent = `Max price to pay ← minimum Real Score needed, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
+  $('foot').textContent = `Buy/pt = ${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')} × ${PROFIT_CUT}. Sell/pt = buy ÷ ${1 - TAX} (×1.2 for +20%). Table: max price ← min Real Score, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
   // your cost: the bulk price you paid for the top rarity, scaled by points for the others
   const paidPerPoint = r.points ? s.sale / r.points : 0;
   $('sp-ppp').textContent = paidPerPoint.toLocaleString('en-US', { maximumFractionDigits: 1 });
