@@ -271,8 +271,8 @@ function render(){
   const p1 = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
   $('beSell').textContent = p1(ppp / (1 - TAX));                  // covers the 10% tax
   $('tgSell').textContent = p1(ppp * (1 + TARGET_PROFIT) / (1 - TAX)); // +20% on what you paid, after tax
-  // always 4 columns, filled top to bottom
-  const list = ranges(ppp).filter(r => r.price > 0), cols = 4;
+  // one column per 10 prices (1–10 → 1, 11–20 → 2 …), max 4; past 40 the columns get longer
+  const list = ranges(ppp).filter(r => r.price > 0), cols = Math.min(4, Math.max(1, Math.ceil(list.length / 10)));
   $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
   const sc = t => (t / 10).toFixed(1);
