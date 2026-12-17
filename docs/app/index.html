@@ -127,11 +127,7 @@
     <button class="reset" id="reset" type="button">↺ Reset</button>
   </div>
 
-  <div class="in">
-    <label for="sale">Bulk sale</label>
-    <input id="sale" type="text" inputmode="numeric" autocomplete="off" aria-label="Bulk sale price in RAX">
-    <span>RAX</span>
-  </div>
+  <div class="lab" style="margin-top:2px"><span>Bulk sale</span><b class="num" id="saleVal" style="font-size:20px"></b></div>
   <input type="range" id="saleSlider" min="0" max="1000" step="1" aria-label="Bulk sale slider">
 
   <div class="chips" id="chips"></div>
@@ -263,9 +259,10 @@ function renderPanel(id, perPoint, r){
 function render(){
   const r = RARITIES.find(x => x.name === s.rarity) || RARITIES.find(x => x.name === DEFAULTS.rarity);
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === r.name));
+  s.sale = snap(Math.min(SLIDER.max, Math.max(SLIDER.min, s.sale || SLIDER.min)));
   { const sl = $('saleSlider'), pos = priceToPos(Math.min(SLIDER.max, Math.max(SLIDER.min, s.sale)));
     if (document.activeElement !== sl) sl.value = pos; sl.style.setProperty('--p', (pos / 10) + '%'); }
-  if (document.activeElement !== $('sale')) $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : '';
+  $('saleVal').textContent = fmt(s.sale) + ' RAX';
   const ppp = perPoint(s.sale, r.points);
   $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
   const p1 = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
@@ -288,12 +285,7 @@ function render(){
   localStorage.setItem(STORE_KEY, JSON.stringify(s));
 }
 
-$('sale').addEventListener('input', e => {
-  const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
-  s.sale = isFinite(v) ? v : 0; render();
-});
 $('saleSlider').addEventListener('input', e => { s.sale = posToPrice(+e.target.value); render(); });
-$('sale').addEventListener('blur', () => { $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : ''; });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
 render();
