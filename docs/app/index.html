@@ -124,7 +124,6 @@
 <main class="calc">
   <div class="top">
     <h1>RAX INVESTMENT TABLE</h1>
-    <button class="reset" id="reset" type="button">↺ Reset</button>
   </div>
 
   <div class="lab" style="margin-top:2px"><span>Bulk sale</span><b class="num" id="saleVal" style="font-size:20px"></b></div>
@@ -286,7 +285,6 @@ function render(){
 }
 
 $('saleSlider').addEventListener('input', e => { s.sale = posToPrice(+e.target.value); render(); });
-$('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
