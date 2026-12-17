@@ -163,9 +163,9 @@ const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
 const ROUND_TO = 10;       // always round pay prices down to this
 const DEFAULTS = { sale: 20000, rarity: 'Epic' };
 const STORE_KEY = 'raxInvest.v2';
-const SLIDER = { min: 1000, max: 20000, step: 100 };   // sell price slider
-// Track segments: [share of track, from, to, step]. 1k–5k fine, 5k–10k medium, 10k–20k coarse.
-const SEGMENTS = [[0.50, 1000, 5000, 100], [0.25, 5000, 10000, 500], [0.25, 10000, 20000, 1000]];
+const SLIDER = { min: 1000, max: 30000, step: 100 };   // sell price slider
+// Track segments: [share of track, from, to, step]. 1k–5k fine, 5k–10k medium, 10k–30k coarse.
+const SEGMENTS = [[0.50, 1000, 5000, 100], [0.25, 5000, 10000, 500], [0.25, 10000, 30000, 1000]];
 function posToPrice(pos){            // pos 0…1000 → price
   let start = 0;
   for (const [share, from, to, step] of SEGMENTS) {
@@ -239,8 +239,8 @@ function renderPanel(id, perPoint, r){
   // sell × 0.9 − cost; break-even covers the 10% tax; slider starts at +25% over cost
   const cost = sr.points * perPoint, breakEven = Math.ceil(cost / (1 - TAX));
   const start = snap(Math.min(SLIDER.max, Math.max(SLIDER.min, cost * 1.25 / (1 - TAX))));
-  const key = r.name + ':' + sr.name + ':' + s.sale + ':' + perPoint;
-  if (s[id + 'Resale'] == null || s[id + 'ResaleFor'] !== key) { s[id + 'Resale'] = start; s[id + 'ResaleFor'] = key; }
+  // each sell slider keeps its own position; it is only set the first time
+  if (s[id + 'Resale'] == null) s[id + 'Resale'] = start;
   const resale = Math.min(SLIDER.max, Math.max(SLIDER.min, s[id + 'Resale']));
   const rs = $(id + '-resale'), pos = priceToPos(resale);
   if (document.activeElement !== rs) rs.value = pos;
