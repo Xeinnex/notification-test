@@ -80,17 +80,17 @@
   .chip.on{background:var(--c);color:#07040f;border-color:var(--c);text-shadow:none;box-shadow:0 0 14px var(--c)}
   .chip.on small{color:rgba(7,4,15,.75)}
   .ppp{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,43,214,.35);border-bottom:1px solid rgba(255,43,214,.35);padding:5px 0;margin-bottom:6px}
-  .ppp small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .ppp small{white-space:nowrap;font-size:clamp(8.5px,2.6vw,10.5px);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .ppp b{font-size:24px;color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.7)}
   .ppp .f{font-size:11px;color:var(--muted);text-align:right}
   .sell{display:flex;gap:12px;text-align:right}
-  .sell small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .sell small{display:block;white-space:nowrap;font-size:clamp(8.5px,2.5vw,10px);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
   .sell b{font-size:18px;color:var(--warn);text-shadow:0 0 8px rgba(255,176,32,.55)}
   .sell div:last-child b{color:var(--pink);text-shadow:0 0 8px rgba(255,43,214,.6)}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;column-gap:10px}
-  .grid div{display:flex;justify-content:flex-start;gap:9px;align-items:baseline;padding:3px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-  .grid div span{color:var(--muted);font-size:12.5px}
-  .grid div span i{font-style:normal;color:var(--pink);margin:0 2px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:column;column-gap:6px}
+  .grid div{display:flex;justify-content:flex-start;gap:5px;align-items:baseline;padding:3px 3px;font-size:clamp(12px,3.6vw,14px);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .grid div span{color:var(--muted);font-size:.85em}
+  .grid div span i{font-style:normal;color:var(--pink);margin:0 1px}
   .grid div b{min-width:var(--pw,3ch);text-align:right;font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
   .grid div:nth-child(odd){background:rgba(0,240,255,.035)}
   .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
@@ -132,14 +132,15 @@
     <input id="sale" type="text" inputmode="numeric" autocomplete="off" aria-label="Bulk sale price in RAX">
     <span>RAX</span>
   </div>
+  <input type="range" id="saleSlider" min="0" max="1000" step="1" aria-label="Bulk sale slider">
 
   <div class="chips" id="chips"></div>
 
   <div class="ppp">
     <div><small>Max pay per point</small><br><b class="num" id="ppp"></b></div>
     <div class="sell num">
-      <div><small>Break-even sell</small><b id="beSell"></b></div>
-      <div><small>+20% profit sell</small><b id="tgSell"></b></div>
+      <div><small>Break-even</small><b id="beSell"></b></div>
+      <div><small>+20% sell</small><b id="tgSell"></b></div>
     </div>
   </div>
 
@@ -262,13 +263,16 @@ function renderPanel(id, perPoint, r){
 function render(){
   const r = RARITIES.find(x => x.name === s.rarity) || RARITIES.find(x => x.name === DEFAULTS.rarity);
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === r.name));
+  { const sl = $('saleSlider'), pos = priceToPos(Math.min(SLIDER.max, Math.max(SLIDER.min, s.sale)));
+    if (document.activeElement !== sl) sl.value = pos; sl.style.setProperty('--p', (pos / 10) + '%'); }
   if (document.activeElement !== $('sale')) $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : '';
   const ppp = perPoint(s.sale, r.points);
   $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
   const p1 = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
   $('beSell').textContent = p1(ppp / (1 - TAX));                  // covers the 10% tax
   $('tgSell').textContent = p1(ppp * (1 + TARGET_PROFIT) / (1 - TAX)); // +20% on what you paid, after tax
-  const list = ranges(ppp).filter(r => r.price > 0), cols = list.length > 16 ? 3 : 2;
+  // always 4 columns, filled top to bottom
+  const list = ranges(ppp).filter(r => r.price > 0), cols = 4;
   $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
   const sc = t => (t / 10).toFixed(1);
@@ -288,6 +292,7 @@ $('sale').addEventListener('input', e => {
   const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
   s.sale = isFinite(v) ? v : 0; render();
 });
+$('saleSlider').addEventListener('input', e => { s.sale = posToPrice(+e.target.value); render(); });
 $('sale').addEventListener('blur', () => { $('sale').value = s.sale ? s.sale.toLocaleString('en-US') : ''; });
 $('reset').addEventListener('click', () => { s = { ...DEFAULTS }; render(); });
 
