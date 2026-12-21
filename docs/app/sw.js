@@ -1,8 +1,8 @@
 // Keeps a copy of the calculator on the phone so it opens offline.
 // Network-first for the app's own files: an update shows on the next open
 // when online, and the saved copy is used when offline.
-const VERSION = 'rax-calc-v20';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png'];
+const VERSION = 'rax-calc-v21';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'colors.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

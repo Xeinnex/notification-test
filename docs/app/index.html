@@ -118,12 +118,21 @@
   .math b{font-size:20px}
   .math .up{color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.6)}
   .math .down{color:#ff4d6d;text-shadow:0 0 10px rgba(255,77,109,.6)}
+  /* menu */
+  .menu-btn{width:34px;height:30px;border:1px solid rgba(0,240,255,.4);background:transparent;border-radius:8px;display:grid;place-content:center;gap:4px;padding:0;cursor:pointer}
+  .menu-btn i{display:block;width:16px;height:2px;border-radius:2px;background:var(--accent)}
+  .menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45)}
+  .menu.open{display:block}
+  .menu nav{position:absolute;top:calc(env(safe-area-inset-top) + 46px);right:12px;min-width:200px;background:var(--panel);border:1px solid rgba(0,240,255,.4);border-radius:12px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  .menu a{display:block;padding:12px 14px;border-radius:8px;color:var(--text);text-decoration:none;font-size:15px;font-weight:600}
+  .menu a.here{background:rgba(0,240,255,.12);color:var(--accent)}
 </style>
 </head>
 <body>
 <main class="calc">
   <div class="top">
     <h1>RAX INVESTMENT TABLE</h1>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
   </div>
 
   <div class="lab" style="margin-top:2px"><span>Bulk sale</span><b class="num" id="saleVal" style="font-size:20px"></b></div>
@@ -145,6 +154,10 @@
   <div id="panel-paid"></div>
   <div id="panel-bulk"></div>
 </main>
+<div class="menu" id="menu"><nav>
+  <a href="./" class="here">RAX Calculator</a>
+  <a href="colors.html">Color Tap</a>
+</nav></div>
 
 <script>
 /* ---------- configuration (edit here) ---------- */
@@ -287,6 +300,8 @@ function render(){
 $('saleSlider').addEventListener('input', e => { s.sale = posToPrice(+e.target.value); render(); });
 
 render();
+$('menuBtn').onclick = () => $('menu').classList.add('open');
+$('menu').onclick = e => { if (e.target.id === 'menu') e.currentTarget.classList.remove('open'); };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
