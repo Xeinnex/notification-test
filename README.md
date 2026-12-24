@@ -1,9 +1,9 @@
-# RAX Investment Table
+# Sales Log
 
-Real Sports RAX investment table: bulk sale price + rarity -> max price to pay per Real Score, served by GitHub Pages: https://xeinnex.github.io/notification-test/app/
-Installable web app (Chrome ⋮ > Install app). Runs entirely on the phone; settings saved in localStorage.
+Phone app that logs player sales to a Google Sheet: https://xeinnex.github.io/notification-test/app/
 
-- Rarity thresholds, multipliers, colors, fee options and defaults live in the config block at the top of the script in `docs/app/index.html`.
-- Hamburger menu (top right) switches between the calculator and Color Tap (`docs/app/colors.html`): 8 color buttons (blue, red, yellow, green, orange, purple, black, white); tapping one turns the whole background that color. Colors are in `COLORS` in that file.
-- Selling fee is an assumption, not a verified marketplace rule.
-- Previous experiments (ntfy workflows, web push, Hoop Edge) are on the `backup-hoop-edge` branch.
+Enter player name, RAX sold for (after tax) and total rating. Each save adds a row to the sheet, with RAX per point as a formula in its own column.
+
+- `docs/app/index.html`: the app. The script's web app URL is stored only on the phone, never in this public repo.
+- `docs/app/sheet-script.txt`: the Google Apps Script to paste into the sheet (Extensions > Apps Script) and deploy as a web app (Execute as: Me, access: Anyone). After changing it, use Deploy > Manage deployments > Edit > New version, which keeps the same URL.
+- Older apps: `backup-rax-calculator` (RAX calculator and Color Tap) and `backup-hoop-edge` branches.

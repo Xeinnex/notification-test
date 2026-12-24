@@ -3,306 +3,209 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RAX Calculator</title>
+<title>Sales Log</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#07040f">
+<meta name="theme-color" content="#0e0a1f">
 <style>
-  :root{
-    --bg:#07040f; --panel:#0e0a1f; --line:#2a1f4d; --text:#f4f1ff; --muted:#9a8fc9;
-    --good:#39ff88; --warn:#ffb020; --accent:#00f0ff; --pink:#ff2bd6; --track:#2a1f4d;
-    color-scheme:dark;
-  }
+  /* Same colors as the sheet: amber = RAX, lilac = rating, green = RAX per point */
+  :root{--bg:#0e0a1f;--row:#171130;--head:#1f0b3d;--line:#3a2c66;--text:#f4f1ff;--muted:#a89dd6;
+    --cyan:#00f0ff;--rax:#ffb020;--rating:#c9bfff;--ppp:#39ff88;--bad:#ff7d93;color-scheme:dark}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#1f0b3d 0%,var(--bg) 60%) fixed,var(--bg);color:var(--text);
-    font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px)}
-  .calc{max-width:480px;margin:0 auto;background:var(--panel);border:1px solid rgba(0,240,255,.35);border-radius:14px;padding:10px 12px;
-    box-shadow:0 0 0 1px rgba(255,43,214,.15),0 0 24px rgba(0,240,255,.15),inset 0 0 30px rgba(255,43,214,.06)}
-  .num,table{font-variant-numeric:tabular-nums}
-
-  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
-  .top h1{margin:0;font-size:13px;font-weight:800;letter-spacing:.12em;background:linear-gradient(90deg,var(--accent),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .reset{border:1px solid rgba(255,43,214,.5);background:transparent;color:var(--muted);border-radius:8px;padding:3px 9px;font-size:12px}
-
-  /* sliders */
-  .field{margin:4px 0 2px}
-  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}
-  .lab b{color:var(--text);font-size:15px}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:pan-y}
-  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;
-    background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
-  input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
-  input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
-    background:#fff;border:3px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.35)}
-  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
-
-  /* play card values */
-  .deal{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;text-align:center;
-        border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0 6px;margin:2px 0 6px}
-  .deal small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .deal span{font-weight:700;font-size:15px}
-  .deal .t span{font-size:22px;font-weight:800}
-  .g span{color:var(--good)} .x span{color:var(--warn)}
-
-  /* settings row */
-  .set{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
-  .set label{display:flex;align-items:center;gap:5px}
-  .set input,.set select{font:inherit;font-variant-numeric:tabular-nums;color:var(--text);background:var(--bg);
-    border:1px solid var(--line);border-radius:7px;padding:3px 6px;height:28px}
-  .set input{width:70px;text-align:right}
-  .note{margin-left:auto;font-size:10.5px}
-
-  /* table */
-  table{width:100%;border-collapse:collapse}
-  th{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:2px 2px 3px}
-  th:first-child,td:first-child{text-align:left}
-  td{padding:4px 2px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
-  td.r{font-weight:700}
-  td.r small{font-weight:500;color:var(--muted);font-size:11px;margin-left:3px}
-  td.c{font-weight:600}
-  td.b{font-size:12px;color:var(--muted)}
-
-  /* investment table */
-  .in{display:flex;align-items:center;gap:8px;margin:6px 0}
-  .in label{font-size:12.5px;color:var(--muted);white-space:nowrap}
-  .in input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);
-    background:var(--bg);border:1px solid rgba(0,240,255,.5);border-radius:9px;padding:6px 10px;text-align:right;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.6);outline:none}
-  .in input:focus{box-shadow:0 0 12px rgba(0,240,255,.45)}
-  .in span{font-size:12.5px;color:var(--muted)}
-  .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px 0 6px}
-  .chip{font:inherit;font-size:clamp(10px,2.9vw,12px);font-weight:700;padding:7px 0;letter-spacing:-.01em;overflow:hidden;border-radius:8px;border:1px solid var(--line);
-    background:transparent;color:var(--c)}
-  .chip small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
-  .chip{text-shadow:0 0 6px var(--c)}
-  .chip.on{background:var(--c);color:#07040f;border-color:var(--c);text-shadow:none;box-shadow:0 0 14px var(--c)}
-  .chip.on small{color:rgba(7,4,15,.75)}
-  .ppp{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,43,214,.35);border-bottom:1px solid rgba(255,43,214,.35);padding:5px 0;margin-bottom:6px}
-  .ppp small{white-space:nowrap;font-size:clamp(8.5px,2.6vw,10.5px);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .ppp b{font-size:24px;color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.7)}
-  .ppp .f{font-size:11px;color:var(--muted);text-align:right}
-  .sell{display:flex;gap:12px;text-align:right}
-  .sell small{display:block;white-space:nowrap;font-size:clamp(8.5px,2.5vw,10px);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  .sell b{font-size:18px;color:var(--warn);text-shadow:0 0 8px rgba(255,176,32,.55)}
-  .sell div:last-child b{color:var(--pink);text-shadow:0 0 8px rgba(255,43,214,.6)}
-  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:column;column-gap:6px}
-  .grid div{display:flex;justify-content:flex-start;gap:5px;align-items:baseline;padding:3px 3px;font-size:clamp(12px,3.6vw,14px);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-  .grid div span{color:var(--muted);font-size:.85em}
-  .grid div span i{font-style:normal;color:var(--pink);margin:0 1px}
-  .grid div b{min-width:var(--pw,3ch);text-align:right;font-weight:800;color:var(--accent);text-shadow:0 0 8px rgba(0,240,255,.55)}
-  .grid div:nth-child(odd){background:rgba(0,240,255,.035)}
-  .foot{font-size:10.5px;color:var(--muted);margin-top:6px}
-  /* spend + resale check */
-  .sec{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,43,214,.35)}
-  .paid{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-  .paid h2{margin:0!important;white-space:nowrap}
-  .paid input{width:64px;font:inherit;font-weight:800;font-size:14px;text-align:right;color:var(--good);background:var(--bg);
-    border:1px solid rgba(57,255,136,.5);border-radius:7px;padding:2px 6px;outline:none;text-shadow:0 0 6px rgba(57,255,136,.5)}
-  .sec h2{margin:0 0 4px;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .spend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
-  .spend button{font:inherit;color:var(--text);padding:4px 0;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
-  .spend button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 12px var(--c)}
-  .spend small{display:block;font-size:10px;font-weight:700;color:var(--c)}
-  .spend b{font-size:clamp(11px,3.2vw,13px);font-variant-numeric:tabular-nums}
-  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-top:6px}
-  .lab b{color:var(--accent);font-size:15px;text-shadow:0 0 8px rgba(0,240,255,.5)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:pan-y}
-  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#07040f;border:3px solid var(--accent);box-shadow:0 0 10px var(--accent)}
-  input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
-  input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
-  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#07040f;border:3px solid var(--accent)}
-  .math{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
-  .math b{font-size:20px}
-  .math .up{color:var(--good);text-shadow:0 0 10px rgba(57,255,136,.6)}
-  .math .down{color:#ff4d6d;text-shadow:0 0 10px rgba(255,77,109,.6)}
-  /* menu */
-  .menu-btn{width:34px;height:30px;border:1px solid rgba(0,240,255,.4);background:transparent;border-radius:8px;display:grid;place-content:center;gap:4px;padding:0;cursor:pointer}
-  .menu-btn i{display:block;width:16px;height:2px;border-radius:2px;background:var(--accent)}
-  .menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45)}
-  .menu.open{display:block}
-  .menu nav{position:absolute;top:calc(env(safe-area-inset-top) + 46px);right:12px;min-width:200px;background:var(--panel);border:1px solid rgba(0,240,255,.4);border-radius:12px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-  .menu a{display:block;padding:12px 14px;border-radius:8px;color:var(--text);text-decoration:none;font-size:15px;font-weight:600}
-  .menu a.here{background:rgba(0,240,255,.12);color:var(--accent)}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-variant-numeric:tabular-nums}
+  header{background:var(--head);padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+  header div,main{max-width:480px;margin:0 auto}
+  header div{display:flex;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:18px;color:var(--cyan)}
+  main{padding:16px 16px calc(env(safe-area-inset-bottom) + 24px)}
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .link{background:none;border:0;padding:8px 0 8px 12px;color:var(--muted);font-size:14px;text-decoration:none}
+  label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+  input{width:100%;height:50px;background:var(--row);border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:19px;font-weight:600}
+  input:focus{outline:none;border-color:var(--cyan)}
+  .two{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-top:12px}
+  #rax{color:var(--rax)} #rating{color:var(--rating)}
+  .result{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0}
+  .result span{color:var(--muted);font-size:14px}
+  .result output{font-size:34px;line-height:1.1;font-weight:800;color:var(--ppp)}
+  .main{display:block;width:100%;height:52px;border:0;border-radius:8px;background:var(--cyan);color:#07040f;font-weight:700}
+  .main:active{filter:brightness(.85)} .main:disabled{opacity:.55}
+  .msg{min-height:22px;margin:8px 0 0;font-size:14px;color:var(--ppp)}
+  .msg.bad{color:var(--bad)}
+  h2{font-size:15px;margin:20px 0 6px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}
+  th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:4px 6px;white-space:nowrap}
+  td{padding:9px 6px;text-align:right}
+  th:nth-child(2){width:25%} th:nth-child(3){width:18%} th:nth-child(4){width:23%}
+  th:first-child,td:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tbody tr:nth-child(odd){background:var(--row)}
+  td:nth-child(1){font-weight:600} td:nth-child(2){color:var(--rax)} td:nth-child(3){color:var(--rating)} td:nth-child(4){color:var(--ppp);font-weight:700}
+  .empty{color:var(--muted);font-size:14px;margin:0}
+  ol{padding-left:22px;margin:12px 0 18px} li{margin-bottom:10px} li::marker{color:var(--cyan);font-weight:700}
+  .small{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--cyan);background:none;color:var(--cyan);font-weight:600;margin-top:6px}
+  a{color:var(--cyan)}
+  #url{font-size:15px;font-weight:400}
+  #setup .main{margin-top:12px}
 </style>
 </head>
 <body>
-<main class="calc">
-  <div class="top">
-    <h1>RAX INVESTMENT TABLE</h1>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
-  </div>
+<header><div><h1>Sales Log</h1><button class="link" id="toggle">Setup</button></div></header>
+<main>
+  <section id="log">
+    <form id="form" autocomplete="off" novalidate>
+      <label for="player">Player name</label>
+      <input id="player" maxlength="80" autocapitalize="words" enterkeyhint="next">
+      <div class="two">
+        <div><label for="rax">RAX sold (after tax)</label><input id="rax" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="rating">Total rating</label><input id="rating" inputmode="decimal" enterkeyhint="done"></div>
+      </div>
+      <div class="result"><span>RAX per point</span><output id="ppp" for="rax rating">–</output></div>
+      <button class="main" id="save">Save sale</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+    <h2>Latest sales</h2>
+    <p class="empty" id="empty">No sales yet.</p>
+    <table id="table" hidden>
+      <thead><tr><th>Player</th><th>RAX</th><th>Rating</th><th>Per point</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
 
-  <div class="lab" style="margin-top:2px"><span>Bulk sale</span><b class="num" id="saleVal" style="font-size:20px"></b></div>
-  <input type="range" id="saleSlider" min="0" max="1000" step="1" aria-label="Bulk sale slider">
-
-  <div class="chips" id="chips"></div>
-
-  <div class="ppp">
-    <div><small>Max pay per point</small><br><b class="num" id="ppp"></b></div>
-    <div class="sell num">
-      <div><small>Break-even</small><b id="beSell"></b></div>
-      <div><small>+20% sell</small><b id="tgSell"></b></div>
-    </div>
-  </div>
-
-  <div class="grid" id="grid"></div>
-  <div class="foot" id="foot"></div>
-
-  <div id="panel-paid"></div>
-  <div id="panel-bulk"></div>
+  <section id="setup" hidden>
+    <h2>Connect your sheet</h2>
+    <ol>
+      <li>Copy the script.<br><button class="small" id="copy">Copy script</button></li>
+      <li>On a computer, open your sheet and choose Extensions &gt; Apps Script (Extensiones &gt; Apps Script). Replace what is there with the script and save.</li>
+      <li>Choose Deploy &gt; New deployment (Implementar &gt; Nueva implementación), type Web app. Set “Execute as” to Me and “Who has access” to Anyone, then deploy and allow access. If Google says the app isn’t verified, that is because the script is your own: choose Advanced, then Go to project.</li>
+      <li>Copy the web app URL and paste it here.</li>
+    </ol>
+    <label for="url">Web app URL</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <button class="main" id="connect">Connect</button>
+    <p class="msg" id="setupMsg" role="status"></p>
+    <button class="small" id="share" hidden>Copy link for another device</button>
+  </section>
 </main>
-<div class="menu" id="menu"><nav>
-  <a href="./" class="here">RAX Calculator</a>
-  <a href="colors.html">Color Tap</a>
-</nav></div>
-
 <script>
-/* ---------- configuration (edit here) ---------- */
-// Only sellable rarities (Common and Uncommon can't be sold).
-const RARITIES = [
-  { name: 'Rare',      points: 80,   color: '#e99b43' },
-  { name: 'Epic',      points: 180,  color: '#e35260' },
-  { name: 'Legendary', points: 380,  color: '#a575ed' },
-  { name: 'Mystic',    points: 1380, color: '#d9b448' },
-  { name: 'Iconic',    points: 3380, color: '#e76bb9' },
-];
-const TAX = 0.10;          // selling tax taken from the sale
-const PROFIT_CUT = 0.80;
-const TARGET_PROFIT = 0.20;   // profit goal for the sell-price hint   // pay at most 80% of break-even (the "20% profit" rule)
-const MIN_SCORE = 10, MAX_SCORE = 100;   // Real Score in tenths: 1.0 … 10.0
-const ROUND_TO = 10;       // always round pay prices down to this
-const DEFAULTS = { sale: 20000, rarity: 'Epic' };
-const STORE_KEY = 'raxInvest.v2';
-const SLIDER = { min: 1000, max: 30000, step: 100 };   // sell price slider
-// Track segments: [share of track, from, to, step]. 1k–5k fine, 5k–10k medium, 10k–30k coarse.
-const SEGMENTS = [[0.50, 1000, 5000, 100], [0.25, 5000, 10000, 500], [0.25, 10000, 30000, 1000]];
-function posToPrice(pos){            // pos 0…1000 → price
-  let start = 0;
-  for (const [share, from, to, step] of SEGMENTS) {
-    const end = start + share * 1000;
-    if (pos <= end) return from + Math.round((pos - start) / (end - start) * (to - from) / step) * step;
-    start = end;
-  }
-  return SLIDER.max;
-}
-function priceToPos(price){          // price → pos 0…1000
-  let start = 0;
-  for (const [share, from, to] of SEGMENTS) {
-    const end = start + share * 1000;
-    if (price <= to) return start + (Math.max(price, from) - from) / (to - from) * (end - start);
-    start = end;
-  }
-  return 1000;
-}
-const snap = price => posToPrice(priceToPos(price));
-
-/* ---------- formulas ---------- */
-const perPoint = (sale, points) => sale * (1 - TAX) / points * PROFIT_CUT;
-const payPrice = (tenths, ppp) => Math.floor(tenths * ppp / 10 / ROUND_TO + 1e-9) * ROUND_TO;
-/** For each rounded pay price, the lowest Real Score (0.1 steps) that reaches it. */
-function ranges(ppp){
-  const out = [];
-  for (let t = MIN_SCORE; t <= MAX_SCORE; t++) {
-    const price = payPrice(t, ppp), last = out[out.length - 1];
-    if (last && last.price === price) last.to = t; else out.push({ from: t, to: t, price });
-  }
-  return out;
-}
-
-/* ---------- ui ---------- */
+const KEY = 'sales-log-url', RECENT_KEY = 'sales-log-recent';
+const URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/([\w-]+)\/exec$/;
 const $ = id => document.getElementById(id);
-const fmt = n => Math.floor(n).toLocaleString('en-US');
-let s = { ...DEFAULTS };
-try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch {}
+const fmt = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 1) });
+let pending = null; // last unsent sale, so a retry reuses its id
 
-$('chips').innerHTML = RARITIES.map(r =>
-  `<button class="chip" style="--c:${r.color}" data-r="${r.name}">${r.name}<small>${r.points.toLocaleString('en-US')} pts</small></button>`).join('');
-$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { s.rarity = b.dataset.r; render(); } });
+// Accepts 12500, 12,500, 12.500, 45.5 and 45,5. A separator followed by groups of 3 digits is a thousands mark.
+function num(text) {
+  let s = text.replace(/\s/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+  else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(s)) s = s.replace(/,/g, '');
+  else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+function say(id, text, bad) { $(id).textContent = text; $(id).classList.toggle('bad', !!bad); }
+function show(setup) {
+  $('setup').hidden = !setup; $('log').hidden = setup;
+  $('toggle').textContent = setup ? 'Back' : 'Setup';
+  $('url').value = localStorage.getItem(KEY) || '';
+  $('share').hidden = !localStorage.getItem(KEY);
+}
+function draw(list) {
+  $('empty').hidden = list.length > 0; $('table').hidden = !list.length;
+  $('rows').replaceChildren(...list.map(s => {
+    const tr = document.createElement('tr');
+    for (const t of [s.player, fmt(s.rax), fmt(s.rating), s.rating > 0 ? fmt(s.rax / s.rating, 1) : '–']) {
+      tr.insertCell().textContent = t;
+    }
+    return tr;
+  }));
+}
+async function call(url, sale) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+  try {
+    // A plain-text body keeps this a simple request, which Apps Script needs.
+    const res = await fetch(url, sale ? { method: 'POST', body: JSON.stringify(sale), signal: stop.signal } : { signal: stop.signal });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'The sheet refused it');
+    localStorage.setItem(RECENT_KEY, JSON.stringify(data.recent));
+    draw(data.recent);
+  } catch (err) {
+    if (err instanceof TypeError || err instanceof SyntaxError || err.name === 'AbortError') {
+      throw new Error('Couldn’t reach the sheet. Check your connection and that access is set to Anyone.');
+    }
+    throw err;
+  } finally { clearTimeout(timer); }
+}
+function preview() {
+  const v = num($('rax').value) / num($('rating').value);
+  $('ppp').textContent = isFinite(v) ? fmt(v, 1) : '–';
+}
+$('rax').oninput = $('rating').oninput = preview;
+for (const [a, b] of [['player', 'rax'], ['rax', 'rating']]) {
+  $(a).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $(b).focus(); } };
+}
 
-/* ---------- profit panels (same layout, different cost basis) ---------- */
-const PANELS = {
-  paid: { title: 'You paid', editable: true, note: 'edit' },
-  bulk: { title: 'At bulk price', editable: false, note: 'no discount' },
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const url = localStorage.getItem(KEY);
+  if (!url) { show(true); say('setupMsg', 'Connect your sheet first.', true); return; }
+  const player = $('player').value.trim(), rax = num($('rax').value), rating = num($('rating').value);
+  const stop = (id, text) => { say('msg', text, true); $(id).focus(); };
+  if (!player) return stop('player', 'Enter the player’s name.');
+  if (isNaN(rax)) return stop('rax', 'Enter the RAX as a number.');
+  if (!(rating > 0)) return stop('rating', 'Enter a total rating above 0.');
+  const key = JSON.stringify([player, rax, rating]);
+  if (!pending || pending.key !== key) pending = { key, id: Date.now() + '-' + Math.random().toString(36).slice(2) };
+  $('save').disabled = true; $('save').textContent = 'Saving…'; say('msg', '');
+  try {
+    await call(url, { id: pending.id, player, rax, rating });
+    pending = null;
+    $('form').reset(); preview();
+    say('msg', `Saved ${player}: ${fmt(rax / rating, 1)} RAX per point.`);
+    $('player').focus();
+  } catch (err) {
+    say('msg', err.message + ' Not confirmed; tap Save to try again.', true);
+  } finally { $('save').disabled = false; $('save').textContent = 'Save sale'; }
 };
-for (const [id, cfg] of Object.entries(PANELS)) {
-  $('panel-' + id).innerHTML = `
-  <div class="sec">
-    <div class="paid"><h2>${cfg.title}</h2>${cfg.editable
-      ? `<input id="${id}-pp" type="text" inputmode="decimal" autocomplete="off" aria-label="RAX paid per point">`
-      : `<b class="num" id="${id}-pp" style="color:var(--warn)"></b>`}<h2>/pt · ${cfg.note}</h2></div>
-    <div class="spend" id="${id}-spend"></div>
-    <div class="lab"><span>Sell <span id="${id}-name"></span> for <small id="${id}-be" style="opacity:.8"></small></span><b class="num" id="${id}-val"></b></div>
-    <input type="range" id="${id}-resale" min="0" max="1000" step="1" aria-label="Resale price">
-    <div class="math"><span id="${id}-calc"></span><span><b id="${id}-profit"></b> <span id="${id}-roi"></span></span></div>
-  </div>`;
-  $(id + '-spend').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s[id + 'Sell'] = b.dataset.r; render(); } });
-  $(id + '-resale').addEventListener('input', e => { s[id + 'Resale'] = posToPrice(+e.target.value); render(); });
-}
-$('paid-pp').addEventListener('input', e => { const v = parseFloat(e.target.value.replace(/[^0-9.]/g, '')); s.paid = isFinite(v) ? v : 0; render(); });
-$('paid-pp').addEventListener('blur', () => { $('paid-pp').value = s.paid.toLocaleString('en-US', { maximumFractionDigits: 1 }); });
 
-function renderPanel(id, perPoint, r){
-  const pp = $(id + '-pp'), txt = perPoint.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  if (pp.tagName === 'INPUT') { if (document.activeElement !== pp) pp.value = txt; } else pp.textContent = txt;
-  const sr = RARITIES.find(x => x.name === s[id + 'Sell']) || r;
-  $(id + '-spend').innerHTML = RARITIES.map(x => `<button type="button" data-r="${x.name}" class="${x === sr ? 'on' : ''}" style="--c:${x.color}"><small>${x.name}</small><b>${fmt(x.points * perPoint)}</b></button>`).join('');
-  // sell × 0.9 − cost; break-even covers the 10% tax; slider starts at +25% over cost
-  const cost = sr.points * perPoint, breakEven = Math.ceil(cost / (1 - TAX));
-  const start = snap(Math.min(SLIDER.max, Math.max(SLIDER.min, cost * 1.25 / (1 - TAX))));
-  // each sell slider keeps its own position; it is only set the first time
-  if (s[id + 'Resale'] == null) s[id + 'Resale'] = start;
-  const resale = Math.min(SLIDER.max, Math.max(SLIDER.min, s[id + 'Resale']));
-  const rs = $(id + '-resale'), pos = priceToPos(resale);
-  if (document.activeElement !== rs) rs.value = pos;
-  rs.style.setProperty('--p', (pos / 10) + '%');
-  const profit = resale * (1 - TAX) - cost;
-  $(id + '-name').textContent = sr.name; $(id + '-name').style.color = sr.color;
-  $(id + '-val').textContent = fmt(resale) + ' RAX';
-  $(id + '-be').textContent = 'break-even ' + fmt(breakEven);
-  $(id + '-calc').textContent = `${fmt(resale)} × ${1 - TAX} − ${fmt(cost)}`;
-  $(id + '-profit').textContent = (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit));
-  $(id + '-profit').className = profit >= 0 ? 'up' : 'down';
-  $(id + '-roi').textContent = cost > 0 ? `(${profit >= 0 ? '+' : ''}${Math.round(profit / cost * 100)}%)` : '';
-}
+$('toggle').onclick = () => show($('setup').hidden);
+$('copy').onclick = async () => {
+  try {
+    const res = await fetch('sheet-script.txt');
+    if (!res.ok) throw 0;
+    await navigator.clipboard.writeText(await res.text());
+    $('copy').textContent = 'Copied';
+  } catch { location.href = 'sheet-script.txt'; }
+};
+$('share').onclick = async () => {
+  const id = localStorage.getItem(KEY).match(URL_RE)[1];
+  await navigator.clipboard.writeText(location.origin + location.pathname + '#connect=' + id);
+  $('share').textContent = 'Link copied';
+};
+$('connect').onclick = async () => {
+  const url = $('url').value.trim();
+  if (!URL_RE.test(url)) return say('setupMsg', 'That isn’t a web app URL. It starts with https://script.google.com and ends in /exec.', true);
+  $('connect').disabled = true; say('setupMsg', 'Checking…');
+  try {
+    await call(url);
+    localStorage.setItem(KEY, url);
+    show(false); say('setupMsg', ''); say('msg', 'Sheet connected.');
+  } catch (err) { say('setupMsg', err.message, true); }
+  $('connect').disabled = false;
+};
 
-function render(){
-  const r = RARITIES.find(x => x.name === s.rarity) || RARITIES.find(x => x.name === DEFAULTS.rarity);
-  document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === r.name));
-  s.sale = snap(Math.min(SLIDER.max, Math.max(SLIDER.min, s.sale || SLIDER.min)));
-  { const sl = $('saleSlider'), pos = priceToPos(Math.min(SLIDER.max, Math.max(SLIDER.min, s.sale)));
-    if (document.activeElement !== sl) sl.value = pos; sl.style.setProperty('--p', (pos / 10) + '%'); }
-  $('saleVal').textContent = fmt(s.sale) + ' RAX';
-  const ppp = perPoint(s.sale, r.points);
-  $('ppp').textContent = ppp.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' RAX';
-  const p1 = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  $('beSell').textContent = p1(ppp / (1 - TAX));                  // covers the 10% tax
-  $('tgSell').textContent = p1(ppp * (1 + TARGET_PROFIT) / (1 - TAX)); // +20% on what you paid, after tax
-  // one column per 10 prices (1–10 → 1, 11–20 → 2 …), max 4; past 40 the columns get longer
-  const list = ranges(ppp).filter(r => r.price > 0), cols = Math.min(4, Math.max(1, Math.ceil(list.length / 10)));
-  $('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  $('grid').style.gridTemplateRows = `repeat(${Math.ceil(list.length / cols)}, auto)`;
-  const sc = t => (t / 10).toFixed(1);
-  $('grid').style.setProperty('--pw', Math.max(...list.map(r => fmt(r.price).length), 2) + 'ch');
-  $('grid').innerHTML = list.map(r => `<div><b>${fmt(r.price)}</b><span>${sc(r.from)}<i>+</i></span></div>`).join('');
-  $('foot').textContent = `Buy/pt = ${fmt(s.sale)} × ${1 - TAX} ÷ ${r.points.toLocaleString('en-US')} × ${PROFIT_CUT}. Sell/pt = buy ÷ ${1 - TAX} (×1.2 for +20%). Table: max price ← min Real Score, rounded down to ${ROUND_TO}. ${Math.round(TAX*100)}% tax, ${Math.round((1-PROFIT_CUT)*100)}% below break-even.`;
-  // what you actually paid: starts at the suggested buy, editable
-  const paidKey = r.name + ':' + s.sale;
-  if (s.paid == null || s.paidFor !== paidKey) { s.paid = Math.round(ppp * 10) / 10; s.paidFor = paidKey; }
-  renderPanel('paid', s.paid, r);
-  // what it costs at the full bulk price (no discount)
-  renderPanel('bulk', r.points ? s.sale / r.points : 0, r);
-  localStorage.setItem(STORE_KEY, JSON.stringify(s));
-}
-
-$('saleSlider').addEventListener('input', e => { s.sale = posToPrice(+e.target.value); render(); });
-
-render();
-$('menuBtn').onclick = () => $('menu').classList.add('open');
-$('menu').onclick = e => { if (e.target.id === 'menu') e.currentTarget.classList.remove('open'); };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// A link ending in #connect=<deployment id> fills in the URL; the person still taps Connect.
+const linked = location.hash.match(/^#connect=([\w-]+)$/);
+history.replaceState(null, '', location.pathname);
+try { draw(JSON.parse(localStorage.getItem(RECENT_KEY)) || []); } catch { draw([]); }
+const saved = localStorage.getItem(KEY);
+show(!!linked || !saved);
+if (linked) $('url').value = `https://script.google.com/macros/s/${linked[1]}/exec`;
+else if (saved) call(saved).catch(err => say('msg', err.message, true));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
