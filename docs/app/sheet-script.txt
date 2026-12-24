@@ -6,7 +6,8 @@
  * @OnlyCurrentDoc
  */
 
-const HEADERS = ['Player', 'RAX sold (after tax)', 'Total rating', 'RAX per point'];
+const HEADERS = ['Player', 'RAX sold (before tax)', 'Total rating', 'Sold per rating', 'Made per rating'];
+const KEEP = 0.9; // what is left after the 10% tax
 const RECENT = 5;
 
 // The app loads the latest sales from here.
@@ -54,6 +55,7 @@ function addSale(sheet, sale) {
   sheet.getRange(row, 1).setNumberFormat('@').setValue(player);
   sheet.getRange(row, 2, 1, 2).setValues([[sale.rax, sale.rating]]);
   sheet.getRange(row, 4).setFormula('=IF(C' + row + '>0,B' + row + '/C' + row + ',"")');
+  sheet.getRange(row, 5).setFormula('=IF(C' + row + '>0,B' + row + '*' + KEEP + '/C' + row + ',"")');
   styleRow(sheet, row);
 }
 
@@ -76,8 +78,9 @@ function recentSales(sheet) {
 function getSheet() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = book.getSheetByName('Sheet1') || book.getSheets()[0];
+  if (sheet.getMaxColumns() < 5) sheet.insertColumnsAfter(sheet.getMaxColumns(), 5 - sheet.getMaxColumns());
   if (sheet.getRange(1, 1).getValue() === '') {
-    sheet.getRange(1, 1, 1, 4).setValues([HEADERS])
+    sheet.getRange(1, 1, 1, 5).setValues([HEADERS])
       .setBackground('#1f0b3d').setFontColor('#00f0ff')
       .setFontFamily('Montserrat').setFontSize(12).setFontWeight('bold');
     sheet.setFrozenRows(1);
@@ -86,13 +89,13 @@ function getSheet() {
 }
 
 function styleRow(sheet, row) {
-  sheet.getRange(row, 1, 1, 4)
+  sheet.getRange(row, 1, 1, 5)
     .setBackground(row % 2 ? '#171130' : '#0e0a1f')
     .setFontFamily('Montserrat').setFontSize(11)
-    .setFontColors([['#f4f1ff', '#ffb020', '#c9bfff', '#39ff88']])
-    .setFontWeights([['bold', 'normal', 'normal', 'bold']])
-    .setHorizontalAlignments([['left', 'right', 'right', 'right']]);
-  sheet.getRange(row, 2, 1, 3).setNumberFormats([['#,##0', '#,##0.0', '#,##0.0']]);
+    .setFontColors([['#f4f1ff', '#ffb020', '#c9bfff', '#00f0ff', '#39ff88']])
+    .setFontWeights([['bold', 'normal', 'normal', 'bold', 'bold']])
+    .setHorizontalAlignments([['left', 'right', 'right', 'right', 'right']]);
+  sheet.getRange(row, 2, 1, 4).setNumberFormats([['#,##0', '#,##0.0', '#,##0.0', '#,##0.0']]);
 }
 
 function reply(work) {

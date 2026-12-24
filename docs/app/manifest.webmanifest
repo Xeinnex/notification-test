@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Sales Log",
   "short_name": "Sales Log",
-  "description": "Log player sales to a Google Sheet, with RAX per point.",
+  "description": "Log player sales to a Google Sheet, with RAX per rating.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

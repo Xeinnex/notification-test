@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0e0a1f">
 <style>
-  /* Same colors as the sheet: amber = RAX, lilac = rating, green = RAX per point */
+  /* Same colors as the sheet: amber = RAX, lilac = rating, cyan = sold per rating, green = made per rating */
   :root{--bg:#0e0a1f;--row:#171130;--head:#1f0b3d;--line:#3a2c66;--text:#f4f1ff;--muted:#a89dd6;
     --cyan:#00f0ff;--rax:#ffb020;--rating:#c9bfff;--ppp:#39ff88;--bad:#ff7d93;color-scheme:dark}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,21 +29,22 @@
   input:focus{outline:none;border-color:var(--cyan)}
   .two{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-top:12px}
   #rax{color:var(--rax)} #rating{color:var(--rating)}
-  .result{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0}
-  .result span{color:var(--muted);font-size:14px}
-  .result output{font-size:34px;line-height:1.1;font-weight:800;color:var(--ppp)}
+  .result{display:grid;grid-template-columns:2fr 3fr;gap:12px;margin:14px 0}
+  .result span{display:block;color:var(--muted);font-size:13px;white-space:nowrap}
+  .result output{font-size:30px;line-height:1.2;font-weight:800;color:var(--ppp)}
+  #sold{color:var(--cyan)}
   .main{display:block;width:100%;height:52px;border:0;border-radius:8px;background:var(--cyan);color:#07040f;font-weight:700}
   .main:active{filter:brightness(.85)} .main:disabled{opacity:.55}
   .msg{min-height:22px;margin:8px 0 0;font-size:14px;color:var(--ppp)}
   .msg.bad{color:var(--bad)}
   h2{font-size:15px;margin:20px 0 6px}
-  table{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}
-  th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:4px 6px;white-space:nowrap}
-  td{padding:9px 6px;text-align:right}
-  th:nth-child(2){width:25%} th:nth-child(3){width:18%} th:nth-child(4){width:23%}
-  th:first-child,td:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+  th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:4px;white-space:nowrap}
+  td{padding:9px 4px;text-align:right}
+  th:nth-child(2){width:21%} th:nth-child(3){width:16%} th:nth-child(4),th:nth-child(5){width:18%}
+  th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
   tbody tr:nth-child(odd){background:var(--row)}
-  td:nth-child(1){font-weight:600} td:nth-child(2){color:var(--rax)} td:nth-child(3){color:var(--rating)} td:nth-child(4){color:var(--ppp);font-weight:700}
+  td:nth-child(1){font-weight:600} td:nth-child(2){color:var(--rax)} td:nth-child(3){color:var(--rating)} td:nth-child(4){color:var(--cyan);font-weight:700} td:nth-child(5){color:var(--ppp);font-weight:700}
   .empty{color:var(--muted);font-size:14px;margin:0}
   ol{padding-left:22px;margin:12px 0 18px} li{margin-bottom:10px} li::marker{color:var(--cyan);font-weight:700}
   .small{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--cyan);background:none;color:var(--cyan);font-weight:600;margin-top:6px}
@@ -60,17 +61,20 @@
       <label for="player">Player name</label>
       <input id="player" maxlength="80" autocapitalize="words" enterkeyhint="next">
       <div class="two">
-        <div><label for="rax">RAX sold (after tax)</label><input id="rax" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="rax">RAX sold (before tax)</label><input id="rax" inputmode="decimal" enterkeyhint="next"></div>
         <div><label for="rating">Total rating</label><input id="rating" inputmode="decimal" enterkeyhint="done"></div>
       </div>
-      <div class="result"><span>RAX per point</span><output id="ppp" for="rax rating">–</output></div>
+      <div class="result">
+        <div><span>Sold per rating</span><output id="sold" for="rax rating">–</output></div>
+        <div><span>Made per rating (after 10% tax)</span><output id="made" for="rax rating">–</output></div>
+      </div>
       <button class="main" id="save">Save sale</button>
       <p class="msg" id="msg" role="status"></p>
     </form>
     <h2>Latest sales</h2>
     <p class="empty" id="empty">No sales yet.</p>
     <table id="table" hidden>
-      <thead><tr><th>Player</th><th>RAX</th><th>Rating</th><th>Per point</th></tr></thead>
+      <thead><tr><th>Player</th><th>RAX</th><th>Rating</th><th>Sold</th><th>Made</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </section>
@@ -92,6 +96,7 @@
 </main>
 <script>
 const KEY = 'sales-log-url', RECENT_KEY = 'sales-log-recent';
+const KEEP = 0.9; // what is left after the 10% tax
 const URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/([\w-]+)\/exec$/;
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 1) });
@@ -106,6 +111,11 @@ function num(text) {
   else s = s.replace(',', '.');
   return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
 }
+// [sold per rating, made per rating after tax]
+function perRating(rax, rating) {
+  const v = rax / rating;
+  return isFinite(v) ? [fmt(v, 1), fmt(v * KEEP, 1)] : ['–', '–'];
+}
 function say(id, text, bad) { $(id).textContent = text; $(id).classList.toggle('bad', !!bad); }
 function show(setup) {
   $('setup').hidden = !setup; $('log').hidden = setup;
@@ -117,7 +127,7 @@ function draw(list) {
   $('empty').hidden = list.length > 0; $('table').hidden = !list.length;
   $('rows').replaceChildren(...list.map(s => {
     const tr = document.createElement('tr');
-    for (const t of [s.player, fmt(s.rax), fmt(s.rating), s.rating > 0 ? fmt(s.rax / s.rating, 1) : '–']) {
+    for (const t of [s.player, fmt(s.rax), fmt(s.rating), ...perRating(s.rax, s.rating)]) {
       tr.insertCell().textContent = t;
     }
     return tr;
@@ -140,8 +150,7 @@ async function call(url, sale) {
   } finally { clearTimeout(timer); }
 }
 function preview() {
-  const v = num($('rax').value) / num($('rating').value);
-  $('ppp').textContent = isFinite(v) ? fmt(v, 1) : '–';
+  [$('sold').textContent, $('made').textContent] = perRating(num($('rax').value), num($('rating').value));
 }
 $('rax').oninput = $('rating').oninput = preview;
 for (const [a, b] of [['player', 'rax'], ['rax', 'rating']]) {
@@ -164,7 +173,8 @@ $('form').onsubmit = async e => {
     await call(url, { id: pending.id, player, rax, rating });
     pending = null;
     $('form').reset(); preview();
-    say('msg', `Saved ${player}: ${fmt(rax / rating, 1)} RAX per point.`);
+    const [sold, made] = perRating(rax, rating);
+    say('msg', `Saved ${player}: sold at ${sold}, made ${made} per rating.`);
     $('player').focus();
   } catch (err) {
     say('msg', err.message + ' Not confirmed; tap Save to try again.', true);
